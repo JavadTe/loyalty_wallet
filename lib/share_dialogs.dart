@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'card_share.dart';
-import 'loyalty_card.dart';
 
 /// Asks for a new passphrase (typed twice) to protect a card file.
 /// Returns null if the user cancels.

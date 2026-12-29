@@ -84,6 +84,10 @@ void main() {
     expect(savedCard['memberNumber'], '987654321');
     expect(savedCard['barcodeNumber'], '987654321');
     expect(find.text('Card updated.'), findsOneWidget);
+    // The detail page was scrolled down to reach "Edit card"; scroll back up
+    // so the card number is on screen (off-screen list items are not built).
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
     expect(find.text('987654321'), findsOneWidget);
   });
 
