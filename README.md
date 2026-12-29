@@ -12,6 +12,18 @@ connection**.
 > keep an independent copy of any important card numbers. Storage migrations,
 > accessibility work and release hardening are still planned.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Home screen with a grid of card tiles" width="240">
+  &nbsp;
+  <img src="docs/screenshots/card.png" alt="A card showing its barcode and notes" width="240">
+  &nbsp;
+  <img src="docs/screenshots/manage.png" alt="The card's Manage list: edit, notes, share, delete" width="240">
+</p>
+
+*All cards shown are test data.*
+
 ## Why Loyalty Wallet?
 
 - **Your cards stay on your phone.** No account, no analytics, no ads, no
