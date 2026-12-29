@@ -501,43 +501,45 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
               child: Column(
-              children: [
-          _ManageTile(
-            icon: Icons.edit_outlined,
-            title: 'Edit card',
-            onTap: _editCard,
-          ),
+                children: [
+                  _ManageTile(
+                    icon: Icons.edit_outlined,
+                    title: 'Edit card',
+                    onTap: _editCard,
+                  ),
 
-          _ManageTile(
-            icon: Icons.notes_outlined,
-            title: hasNotes ? 'Edit notes' : 'Add notes',
-            subtitle: hasNotes ? 'Tap to update notes' : 'No notes added',
-            onTap: _editNotes,
-          ),
+                  _ManageTile(
+                    icon: Icons.notes_outlined,
+                    title: hasNotes ? 'Edit notes' : 'Add notes',
+                    subtitle: hasNotes
+                        ? 'Tap to update notes'
+                        : 'No notes added',
+                    onTap: _editNotes,
+                  ),
 
-          if (widget.onShare != null)
-            _ManageTile(
-              icon: Icons.ios_share,
-              title: 'Share card',
-              subtitle: 'Send an encrypted copy to family',
-              onTap: () => widget.onShare!(currentCard),
-            ),
+                  if (widget.onShare != null)
+                    _ManageTile(
+                      icon: Icons.ios_share,
+                      title: 'Share card',
+                      subtitle: 'Send an encrypted copy to family',
+                      onTap: () => widget.onShare!(currentCard),
+                    ),
 
-          _ManageTile(
-            icon: Icons.photo_camera_outlined,
-            title: 'Photos',
-            subtitle: 'Coming later',
-            onTap: () {},
-          ),
+                  _ManageTile(
+                    icon: Icons.photo_camera_outlined,
+                    title: 'Photos',
+                    subtitle: 'Coming later',
+                    onTap: () {},
+                  ),
 
-          _ManageTile(
-            icon: Icons.delete_outline,
-            title: 'Delete card',
-            isDanger: true,
-            showDivider: false,
-            onTap: _confirmDelete,
-          ),
-              ],
+                  _ManageTile(
+                    icon: Icons.delete_outline,
+                    title: 'Delete card',
+                    isDanger: true,
+                    showDivider: false,
+                    onTap: _confirmDelete,
+                  ),
+                ],
               ),
             ),
           ),
