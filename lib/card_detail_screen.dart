@@ -260,7 +260,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     final cardNumber = currentCard.memberNumber.trim();
     final hasCardNumber = cardNumber.isNotEmpty;
     final hasNotes = currentCard.notes.trim().isNotEmpty;
-    final barcode = _barcodeForFormat(currentCard.barcodeFormat);
+    final barcode = currentCard.barcodeFormat.barcode;
     final barcodeIsValid = barcode.isValid(cardNumber);
 
     return Scaffold(
@@ -468,24 +468,6 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         ],
       ),
     );
-  }
-
-  Barcode _barcodeForFormat(LoyaltyBarcodeFormat format) {
-    return switch (format) {
-      LoyaltyBarcodeFormat.code128 => Barcode.code128(),
-      LoyaltyBarcodeFormat.code39 => Barcode.code39(),
-      LoyaltyBarcodeFormat.code93 => Barcode.code93(),
-      LoyaltyBarcodeFormat.codabar => Barcode.codabar(),
-      LoyaltyBarcodeFormat.ean8 => Barcode.ean8(),
-      LoyaltyBarcodeFormat.ean13 => Barcode.ean13(),
-      LoyaltyBarcodeFormat.itf14 => Barcode.itf14(),
-      LoyaltyBarcodeFormat.upcA => Barcode.upcA(),
-      LoyaltyBarcodeFormat.upcE => Barcode.upcE(),
-      LoyaltyBarcodeFormat.qrCode => Barcode.qrCode(),
-      LoyaltyBarcodeFormat.dataMatrix => Barcode.dataMatrix(),
-      LoyaltyBarcodeFormat.pdf417 => Barcode.pdf417(),
-      LoyaltyBarcodeFormat.aztec => Barcode.aztec(),
-    };
   }
 }
 

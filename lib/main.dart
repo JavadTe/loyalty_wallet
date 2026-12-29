@@ -576,87 +576,99 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            if (working) const LinearProgressIndicator(),
-            const Text(
-              'Your loyalty cards in one place',
-              style: TextStyle(fontSize: 16, color: Colors.black54),
-            ),
-
-            if (storageMessage != null) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF3CD),
-                  borderRadius: BorderRadius.circular(14),
-                ),
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      storageMessage!,
-                      style: const TextStyle(color: Color(0xFF664D03)),
+                    if (working) const LinearProgressIndicator(),
+                    const Text(
+                      'Your loyalty cards in one place',
+                      style: TextStyle(fontSize: 16, color: Colors.black54),
                     ),
-                    if (!storageReadable)
-                      TextButton(
-                        onPressed: loadCards,
-                        child: const Text('Try again'),
+
+                    if (storageMessage != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF3CD),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              storageMessage!,
+                              style: const TextStyle(color: Color(0xFF664D03)),
+                            ),
+                            if (!storageReadable)
+                              TextButton(
+                                onPressed: loadCards,
+                                child: const Text('Try again'),
+                              ),
+                          ],
+                        ),
                       ),
+                    ],
+
+                    const SizedBox(height: 24),
+
+                    TextField(
+                      decoration: InputDecoration(
+                        hintText: 'Search cards',
+                        prefixIcon: const Icon(Icons.search),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          searchQuery = value;
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    const Text(
+                      'My Cards',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
-            ],
-
-            const SizedBox(height: 24),
-
-            TextField(
-              decoration: InputDecoration(
-                hintText: 'Search cards',
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide.none,
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              sliver: SliverGrid.builder(
+                itemCount: filteredCards.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 16,
+                  childAspectRatio: 1.08,
                 ),
+                itemBuilder: (context, index) {
+                  final card = filteredCards[index];
+
+                  return LoyaltyCardTile(
+                    card: card,
+                    onTap: () => openCardDetail(card),
+                  );
+                },
               ),
-              onChanged: (value) {
-                setState(() {
-                  searchQuery = value;
-                });
-              },
-            ),
-
-            const SizedBox(height: 28),
-
-            const Text(
-              'My Cards',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 12),
-
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: filteredCards.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                childAspectRatio: 1.08,
-              ),
-              itemBuilder: (context, index) {
-                final card = filteredCards[index];
-
-                return LoyaltyCardTile(
-                  card: card,
-                  onTap: () => openCardDetail(card),
-                );
-              },
             ),
           ],
         ),
