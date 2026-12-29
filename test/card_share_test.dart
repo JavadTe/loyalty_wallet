@@ -66,15 +66,18 @@ void main() {
       expect(cards[1].barcodeFormat, LoyaltyBarcodeFormat.qrCode);
     });
 
-    test('does not contain card details or the passphrase in plain text', () async {
-      final bytes = await _encode([_card(notes: 'private note')]);
-      final text = utf8.decode(bytes);
+    test(
+      'does not contain card details or the passphrase in plain text',
+      () async {
+        final bytes = await _encode([_card(notes: 'private note')]);
+        final text = utf8.decode(bytes);
 
-      expect(text, isNot(contains('4006381333931')));
-      expect(text, isNot(contains('Flybuys')));
-      expect(text, isNot(contains('private note')));
-      expect(text, isNot(contains(_passphrase)));
-    });
+        expect(text, isNot(contains('4006381333931')));
+        expect(text, isNot(contains('Flybuys')));
+        expect(text, isNot(contains('private note')));
+        expect(text, isNot(contains(_passphrase)));
+      },
+    );
 
     test('produces a different file each time for the same cards', () async {
       final first = await _encode([_card()]);
@@ -100,8 +103,7 @@ void main() {
 
     test('rejects a file that was changed after encryption', () async {
       final bytes = await _encode([_card()]);
-      final envelope =
-          jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+      final envelope = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
       final cipherText = base64Decode(envelope['cipherText'] as String);
       cipherText[0] = cipherText[0] ^ 1;
       envelope['cipherText'] = base64Encode(cipherText);
@@ -126,8 +128,7 @@ void main() {
 
     test('rejects unreasonable key-derivation settings', () async {
       final bytes = await _encode([_card()]);
-      final envelope =
-          jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+      final envelope = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
 
       for (final iterations in [1, 999999999]) {
         envelope['iterations'] = iterations;

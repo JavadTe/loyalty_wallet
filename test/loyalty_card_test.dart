@@ -104,10 +104,7 @@ void main() {
 
       expect(withColour.toJson()['customColor'], 0xFF1565C0);
       expect(withoutColour.toJson().containsKey('customColor'), isFalse);
-      expect(
-        LoyaltyCard.fromJson(withColour.toJson()).customColor,
-        0xFF1565C0,
-      );
+      expect(LoyaltyCard.fromJson(withColour.toJson()).customColor, 0xFF1565C0);
       expect(LoyaltyCard.fromJson(withoutColour.toJson()).customColor, isNull);
     });
 

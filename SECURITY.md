@@ -24,6 +24,11 @@ copies.
 - Cards and personal API keys use platform-backed secure storage on supported
   mobile platforms.
 - The application does not currently provide cloud backup or synchronization.
+- Shared card files (`.lwallet`) are encrypted with AES-256-GCM using a key
+  derived from the sender's passphrase with PBKDF2-HMAC-SHA256. Their strength
+  depends on the passphrase: anyone who has both the file and the passphrase can
+  read the cards and notes, and a short or guessable passphrase can be
+  brute-forced. The app cannot revoke a file once it has been sent.
 - A compromised or unlocked device, malicious keyboard, rooted/jailbroken
   operating system, screen capture, or modified application can bypass normal
   app protections.

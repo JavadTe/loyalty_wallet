@@ -110,7 +110,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LoyaltyCardTile), findsOneWidget);
-    expect(find.textContaining('1 damaged card record was skipped.'), findsOneWidget);
+    expect(
+      find.textContaining('1 damaged card record was skipped.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('failed note writes do not report success', (tester) async {

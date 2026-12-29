@@ -73,7 +73,9 @@ class CardShareCodec {
     bool useIsolate = true,
   }) async {
     if (bytes.length > maxFileBytes) {
-      throw const CardShareException('This file is too large to be a card file.');
+      throw const CardShareException(
+        'This file is too large to be a card file.',
+      );
     }
 
     final Uint8List data = Uint8List.fromList(bytes);
@@ -201,9 +203,7 @@ Future<List<Map<String, dynamic>>> _decode(
       aad: CardShareCodec._associatedData,
     );
   } on SecretBoxAuthenticationError {
-    throw const CardShareException(
-      'Wrong passphrase, or the file is damaged.',
-    );
+    throw const CardShareException('Wrong passphrase, or the file is damaged.');
   } on ArgumentError {
     throw notACardFile;
   }
