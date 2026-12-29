@@ -104,7 +104,6 @@ keystore.
 - Card details and API keys are never committed to this repository.
 - The app has no analytics, advertising or cloud synchronisation.
 - Android and iOS use their operating-system secure-storage facilities.
-- Saved API keys are never shown again after saving.
 
 See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for the current
 security boundaries and how to report a vulnerability.
