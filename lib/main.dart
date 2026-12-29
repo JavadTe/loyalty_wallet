@@ -1,0 +1,715 @@
+import 'dart:convert';
+
+import 'package:cross_file/cross_file.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'add_card_screen.dart';
+import 'api_credential_store.dart';
+import 'api_settings_screen.dart';
+import 'brand_helper.dart';
+import 'brand_logo.dart';
+import 'card_share.dart';
+import 'card_storage.dart';
+import 'card_detail_screen.dart';
+import 'loyalty_card.dart';
+import 'loyalty_barcode_format.dart';
+import 'share_dialogs.dart';
+import 'test_data.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const LoyaltyWalletApp());
+}
+
+class LoyaltyWalletApp extends StatelessWidget {
+  final CardStore? cardStore;
+  final ApiCredentialStore? apiCredentialStore;
+
+  const LoyaltyWalletApp({super.key, this.cardStore, this.apiCredentialStore});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Loyalty Wallet',
+      theme: ThemeData(
+        scaffoldBackgroundColor: const Color(0xFFF7F7FA),
+        colorSchemeSeed: Colors.black,
+        useMaterial3: true,
+      ),
+      home: HomeScreen(
+        cardStore: cardStore,
+        apiCredentialStore: apiCredentialStore,
+      ),
+    );
+  }
+}
+
+class HomeScreen extends StatefulWidget {
+  final CardStore? cardStore;
+  final ApiCredentialStore? apiCredentialStore;
+
+  const HomeScreen({super.key, this.cardStore, this.apiCredentialStore});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final List<LoyaltyCard> cards = [];
+  late final CardStore cardStore;
+  late final ApiCredentialStore apiCredentialStore;
+  String searchQuery = '';
+  String? storageMessage;
+  bool working = false;
+
+  // False until the saved cards have been read successfully, and again if the
+  // read fails. Saving is blocked in that state, because writing the (empty)
+  // list would erase the stored cards.
+  bool storageReadable = false;
+
+  // Saved records that could not be understood. They are written back
+  // untouched on every save so a damaged record is never silently deleted.
+  List<String> unreadableCardRecords = const [];
+
+  bool get supportsPersonalApiKey {
+    if (kIsWeb) return false;
+
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
+
+  bool memberNumberAlreadyExists(
+    String memberNumber, {
+    LoyaltyCard? ignoreCard,
+  }) {
+    final cleanedMemberNumber = memberNumber.trim();
+
+    if (cleanedMemberNumber.isEmpty) {
+      return false;
+    }
+
+    for (final card in cards) {
+      if (ignoreCard != null && card == ignoreCard) {
+        continue;
+      }
+
+      if (card.memberNumber.trim() == cleanedMemberNumber) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  void showDuplicateMemberNumberMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('This member/card number already exists.')),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    cardStore = widget.cardStore ?? SecureCardStore();
+    apiCredentialStore =
+        widget.apiCredentialStore ?? SecureApiCredentialStore();
+    loadCards();
+  }
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> shareCards(List<LoyaltyCard> cardsToShare) async {
+    if (cardsToShare.isEmpty) {
+      showMessage('There are no cards to share.');
+      return;
+    }
+
+    final passphrase = await askNewPassphrase(context);
+
+    if (passphrase == null || !mounted) return;
+
+    setState(() => working = true);
+
+    try {
+      final bytes = await CardShareCodec.encode(cardsToShare, passphrase);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          text:
+              'Loyalty Wallet cards. Open the Loyalty Wallet app, choose '
+              '"Import cards" and select this file. I will send you the '
+              'passphrase separately.',
+          files: [XFile.fromData(bytes, mimeType: 'application/octet-stream')],
+          fileNameOverrides: [CardShareCodec.defaultFileName],
+        ),
+      );
+    } on CardShareException catch (error) {
+      if (mounted) showMessage(error.message);
+    } catch (_) {
+      if (mounted) showMessage('Could not share the cards.');
+    } finally {
+      if (mounted) setState(() => working = false);
+    }
+  }
+
+  Future<void> importCards() async {
+    if (!storageReadable) {
+      showMessage('Cards cannot be changed until your saved cards load.');
+      return;
+    }
+
+    final List<int> bytes;
+
+    try {
+      final file = await FilePicker.pickFile(type: FileType.any);
+
+      if (file == null || !mounted) return;
+
+      final length = await file.length();
+
+      if (length != null && length > CardShareCodec.maxFileBytes) {
+        showMessage('This file is too large to be a card file.');
+        return;
+      }
+
+      bytes = await file.readAsBytes();
+    } catch (_) {
+      if (mounted) showMessage('Could not open that file.');
+      return;
+    }
+
+    if (!mounted) return;
+
+    final passphrase = await askExistingPassphrase(context);
+
+    if (passphrase == null || !mounted) return;
+
+    setState(() => working = true);
+
+    CardImportPlan plan;
+
+    try {
+      final incoming = await CardShareCodec.decode(bytes, passphrase);
+      plan = planCardImport(existing: cards, incoming: incoming);
+    } on CardShareException catch (error) {
+      if (mounted) {
+        setState(() => working = false);
+        showMessage(error.message);
+      }
+      return;
+    } catch (_) {
+      if (mounted) {
+        setState(() => working = false);
+        showMessage('Could not read that file.');
+      }
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => working = false);
+
+    if (plan.cardsToAdd.isEmpty) {
+      showMessage(
+        plan.duplicates.isEmpty
+            ? 'The file contains no cards.'
+            : 'You already have all the cards in this file.',
+      );
+      return;
+    }
+
+    final confirmed = await confirmImport(context, plan);
+
+    if (!confirmed || !mounted) return;
+
+    final saved = await saveCardList([...cards, ...plan.cardsToAdd]);
+
+    if (!mounted) return;
+
+    if (!saved) {
+      showMessage('Could not save the imported cards. Try again.');
+      return;
+    }
+
+    setState(() {
+      cards.addAll(plan.cardsToAdd);
+    });
+
+    showMessage(
+      plan.cardsToAdd.length == 1
+          ? 'Added 1 card.'
+          : 'Added ${plan.cardsToAdd.length} cards.',
+    );
+  }
+
+  Future<void> openApiSettings() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ApiSettingsScreen(credentialStore: apiCredentialStore),
+      ),
+    );
+  }
+
+  Future<void> loadCards() async {
+    List<String> savedCards;
+
+    try {
+      savedCards = await cardStore.readCardStrings();
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        storageReadable = false;
+        storageMessage =
+            'Could not read saved cards securely. Changes are disabled '
+            'so your saved cards are not overwritten.';
+      });
+      return;
+    }
+
+    final loadedCards = <LoyaltyCard>[];
+    final unreadableRecords = <String>[];
+    var invalidCardCount = 0;
+
+    for (final cardString in savedCards) {
+      try {
+        final decoded = jsonDecode(cardString);
+
+        if (decoded is! Map<String, dynamic>) {
+          throw const FormatException('Card entry is not an object.');
+        }
+
+        final card = LoyaltyCard.fromJson(decoded);
+        final memberNumber = card.memberNumber.trim();
+        final matchedStore = BrandHelper.findStoreByName(card.storeName);
+
+        loadedCards.add(
+          LoyaltyCard(
+            storeName: matchedStore?.name ?? card.storeName,
+            memberNumber: memberNumber,
+            barcodeNumber: card.barcodeNumber.trim().isNotEmpty
+                ? card.barcodeNumber.trim()
+                : memberNumber,
+            barcodeFormat: card.barcodeFormat,
+            cardColor: BrandHelper.getBrandColor(card.storeName),
+            notes: card.notes,
+            logoDomain: card.logoDomain.trim().isNotEmpty
+                ? card.logoDomain.trim()
+                : matchedStore?.domain ?? '',
+            customColor: card.customColor,
+          ),
+        );
+      } catch (_) {
+        invalidCardCount++;
+        unreadableRecords.add(cardString);
+      }
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      storageReadable = true;
+      unreadableCardRecords = unreadableRecords;
+      cards.clear();
+      cards.addAll(loadedCards);
+      storageMessage = invalidCardCount == 0
+          ? null
+          : '$invalidCardCount damaged card record was skipped. '
+                'It is kept in storage and not deleted.';
+    });
+  }
+
+  Future<bool> saveCardList(Iterable<LoyaltyCard> cardsToSave) async {
+    if (!storageReadable) {
+      return false;
+    }
+
+    final cardStrings = [
+      ...cardsToSave.map((card) => jsonEncode(card.toJson())),
+      ...unreadableCardRecords,
+    ];
+
+    try {
+      await cardStore.writeCardStrings(cardStrings);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  List<LoyaltyCard> get filteredCards {
+    if (searchQuery.isEmpty) {
+      return cards;
+    }
+
+    final query = searchQuery.toLowerCase();
+
+    return cards.where((card) {
+      return card.storeName.toLowerCase().contains(query) ||
+          card.memberNumber.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  LoyaltyCard cardFromResult(
+    dynamic result, {
+    String existingNotes = '',
+    String existingLogoDomain = '',
+  }) {
+    if (result is LoyaltyCard) {
+      final memberNumber = result.memberNumber.trim();
+      final matchedStore = BrandHelper.findStoreByName(result.storeName);
+
+      return LoyaltyCard(
+        storeName: matchedStore?.name ?? result.storeName,
+        memberNumber: memberNumber,
+        barcodeNumber: memberNumber,
+        barcodeFormat: result.barcodeFormat,
+        cardColor: BrandHelper.getBrandColor(result.storeName),
+        notes: result.notes,
+        logoDomain: result.logoDomain.trim().isNotEmpty
+            ? result.logoDomain.trim()
+            : matchedStore?.domain ?? '',
+        customColor: result.customColor,
+      );
+    }
+
+    final rawStoreName = result['storeName'] ?? '';
+    final memberNumber = result['memberNumber'] ?? '';
+    final notes = result['notes'] ?? existingNotes;
+    final rawLogoDomain = result['logoDomain'] ?? existingLogoDomain;
+    final barcodeFormat = LoyaltyBarcodeFormat.fromStorage(
+      result['barcodeFormat']?.toString(),
+    );
+    final matchedStore = BrandHelper.findStoreByName(rawStoreName);
+    final storeName = matchedStore?.name ?? rawStoreName;
+    final logoDomain = rawLogoDomain.toString().trim().isNotEmpty
+        ? rawLogoDomain.toString().trim()
+        : matchedStore?.domain ?? '';
+
+    return LoyaltyCard(
+      storeName: storeName,
+      memberNumber: memberNumber,
+      barcodeNumber: memberNumber,
+      barcodeFormat: barcodeFormat,
+      cardColor: BrandHelper.getBrandColor(storeName),
+      notes: notes,
+      logoDomain: logoDomain,
+      customColor: result['customColor'] as int?,
+    );
+  }
+
+  Future<void> openCardDetail(LoyaltyCard card) async {
+    Future<String?> updateCard(
+      LoyaltyCard previousCard,
+      LoyaltyCard updatedCard,
+    ) async {
+      if (memberNumberAlreadyExists(
+        updatedCard.memberNumber,
+        ignoreCard: previousCard,
+      )) {
+        return 'This member/card number already exists.';
+      }
+
+      final cardIndex = cards.indexOf(previousCard);
+
+      if (cardIndex == -1) {
+        return 'This card is no longer available.';
+      }
+
+      final updatedCards = List<LoyaltyCard>.of(cards);
+      updatedCards[cardIndex] = updatedCard;
+
+      try {
+        final saved = await saveCardList(updatedCards);
+
+        if (!saved) {
+          return 'Could not save changes. Please try again.';
+        }
+      } catch (_) {
+        return 'Could not save changes. Please try again.';
+      }
+
+      if (mounted) {
+        setState(() {
+          cards[cardIndex] = updatedCard;
+        });
+      }
+
+      return null;
+    }
+
+    Future<String?> deleteCard(LoyaltyCard cardToDelete) async {
+      final cardIndex = cards.indexOf(cardToDelete);
+
+      if (cardIndex == -1) {
+        return 'This card is no longer available.';
+      }
+
+      final updatedCards = List<LoyaltyCard>.of(cards)..removeAt(cardIndex);
+
+      try {
+        final saved = await saveCardList(updatedCards);
+
+        if (!saved) {
+          return 'Could not delete the card. Please try again.';
+        }
+      } catch (_) {
+        return 'Could not delete the card. Please try again.';
+      }
+
+      if (mounted) {
+        setState(() {
+          cards.removeAt(cardIndex);
+        });
+      }
+
+      return null;
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CardDetailScreen(
+          card: card,
+          onCardChanged: updateCard,
+          onDelete: deleteCard,
+          onShare: (cardToShare) => shareCards([cardToShare]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> addNewCard() async {
+    final newCardResult = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AddCardScreen()),
+    );
+
+    if (!mounted || newCardResult == null) {
+      return;
+    }
+
+    final newCard = cardFromResult(newCardResult);
+
+    if (memberNumberAlreadyExists(newCard.memberNumber)) {
+      showDuplicateMemberNumberMessage();
+      return;
+    }
+
+    final updatedCards = List<LoyaltyCard>.of(cards)..add(newCard);
+    final saved = await saveCardList(updatedCards);
+
+    if (!mounted) return;
+
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the card. Try again.')),
+      );
+      return;
+    }
+
+    setState(() {
+      cards.add(newCard);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Loyalty Wallet'),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Share or import cards',
+            icon: const Icon(Icons.swap_horiz),
+            onSelected: (value) {
+              if (value == 'share') {
+                shareCards(List<LoyaltyCard>.of(cards));
+              } else {
+                importCards();
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'share', child: Text('Share all cards')),
+              PopupMenuItem(value: 'import', child: Text('Import cards')),
+            ],
+          ),
+          if (supportsPersonalApiKey)
+            IconButton(
+              icon: const Icon(Icons.key_outlined),
+              tooltip: 'Personal API settings',
+              onPressed: openApiSettings,
+            ),
+          if (kDebugMode)
+            IconButton(
+              icon: const Icon(Icons.science),
+              tooltip: 'Load Test Cards',
+              onPressed: () async {
+                final testCards = TestData.cards();
+                final saved = await saveCardList(testCards);
+
+                if (!context.mounted) return;
+
+                if (!saved) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not save the test cards.'),
+                    ),
+                  );
+                  return;
+                }
+
+                setState(() {
+                  cards
+                    ..clear()
+                    ..addAll(testCards);
+                });
+              },
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (working) const LinearProgressIndicator(),
+            const Text(
+              'Your loyalty cards in one place',
+              style: TextStyle(fontSize: 16, color: Colors.black54),
+            ),
+
+            if (storageMessage != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3CD),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      storageMessage!,
+                      style: const TextStyle(color: Color(0xFF664D03)),
+                    ),
+                    if (!storageReadable)
+                      TextButton(
+                        onPressed: loadCards,
+                        child: const Text('Try again'),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 24),
+
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'Search cards',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              onChanged: (value) {
+                setState(() {
+                  searchQuery = value;
+                });
+              },
+            ),
+
+            const SizedBox(height: 28),
+
+            const Text(
+              'My Cards',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 12),
+
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: filteredCards.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 1.08,
+              ),
+              itemBuilder: (context, index) {
+                final card = filteredCards[index];
+
+                return LoyaltyCardTile(
+                  card: card,
+                  onTap: () => openCardDetail(card),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: addNewCard,
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class LoyaltyCardTile extends StatelessWidget {
+  final LoyaltyCard card;
+  final VoidCallback onTap;
+
+  const LoyaltyCardTile({super.key, required this.card, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final brandColor = card.displayColor;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(28),
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: brandColor,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+            child: BrandLogo(
+              storeName: card.storeName,
+              logoDomain: card.logoDomain,
+              width: 150,
+              height: 90,
+              fontSize: 24,
+              backgroundColor: brandColor,
+              showMonogram: true,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

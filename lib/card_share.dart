@@ -1,0 +1,291 @@
+import 'dart:convert';
+import 'dart:isolate';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:cryptography/cryptography.dart';
+
+import 'brand_helper.dart';
+import 'loyalty_card.dart';
+
+/// A problem with a shared card file that can be shown to the user.
+class CardShareException implements Exception {
+  final String message;
+
+  const CardShareException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// Reads and writes passphrase-protected card files.
+///
+/// File layout: a JSON envelope holding the key-derivation settings and the
+/// AES-256-GCM encrypted card list. The passphrase is never stored in the file.
+class CardShareCodec {
+  static const formatName = 'loyalty_wallet_share';
+  static const formatVersion = 1;
+  static const fileExtension = 'lwallet';
+  static const defaultFileName = 'loyalty-cards.$fileExtension';
+  static const minPassphraseLength = 8;
+  static const defaultIterations = 200000;
+  static const maxFileBytes = 5 * 1024 * 1024;
+
+  static const _minIterations = 10000;
+  static const _maxIterations = 2000000;
+  static const _saltLength = 16;
+
+  static List<int> get _associatedData =>
+      utf8.encode('$formatName:$formatVersion');
+
+  /// Encrypts [cards] with [passphrase].
+  ///
+  /// Key derivation is slow on purpose, so it runs in a background isolate
+  /// unless [useIsolate] is false (used by tests).
+  static Future<Uint8List> encode(
+    List<LoyaltyCard> cards,
+    String passphrase, {
+    int iterations = defaultIterations,
+    bool useIsolate = true,
+  }) async {
+    if (passphrase.length < minPassphraseLength) {
+      throw const CardShareException(
+        'The passphrase must be at least $minPassphraseLength characters.',
+      );
+    }
+
+    final cardJson = cards.map((card) => card.toJson()).toList();
+
+    if (!useIsolate) {
+      return _encode(cardJson, passphrase, iterations);
+    }
+
+    return await Isolate.run(() => _encode(cardJson, passphrase, iterations));
+  }
+
+  /// Decrypts a file made by [encode].
+  ///
+  /// Throws [CardShareException] for a wrong passphrase, a damaged file, or a
+  /// file that is not a Loyalty Wallet card file.
+  static Future<List<LoyaltyCard>> decode(
+    List<int> bytes,
+    String passphrase, {
+    bool useIsolate = true,
+  }) async {
+    if (bytes.length > maxFileBytes) {
+      throw const CardShareException('This file is too large to be a card file.');
+    }
+
+    final Uint8List data = Uint8List.fromList(bytes);
+
+    final List<Map<String, dynamic>> cardJson;
+
+    if (useIsolate) {
+      cardJson = await Isolate.run(() => _decode(data, passphrase));
+    } else {
+      cardJson = await _decode(data, passphrase);
+    }
+
+    final cards = <LoyaltyCard>[];
+
+    for (final json in cardJson) {
+      try {
+        cards.add(LoyaltyCard.fromJson(json));
+      } on FormatException {
+        // Skip a single malformed card rather than rejecting the whole file.
+      }
+    }
+
+    return cards;
+  }
+}
+
+Future<Uint8List> _encode(
+  List<Map<String, dynamic>> cardJson,
+  String passphrase,
+  int iterations,
+) async {
+  final random = Random.secure();
+  final salt = List<int>.generate(
+    CardShareCodec._saltLength,
+    (_) => random.nextInt(256),
+  );
+
+  final algorithm = AesGcm.with256bits();
+  final key = await _deriveKey(passphrase, salt, iterations);
+  final nonce = algorithm.newNonce();
+
+  final box = await algorithm.encrypt(
+    utf8.encode(jsonEncode({'cards': cardJson})),
+    secretKey: key,
+    nonce: nonce,
+    aad: CardShareCodec._associatedData,
+  );
+
+  final envelope = {
+    'format': CardShareCodec.formatName,
+    'version': CardShareCodec.formatVersion,
+    'kdf': 'pbkdf2-hmac-sha256',
+    'iterations': iterations,
+    'salt': base64Encode(salt),
+    'nonce': base64Encode(box.nonce),
+    'cipherText': base64Encode(box.cipherText),
+    'mac': base64Encode(box.mac.bytes),
+  };
+
+  return Uint8List.fromList(utf8.encode(jsonEncode(envelope)));
+}
+
+Future<List<Map<String, dynamic>>> _decode(
+  Uint8List bytes,
+  String passphrase,
+) async {
+  const notACardFile = CardShareException(
+    'This is not a Loyalty Wallet card file.',
+  );
+
+  final Map<String, dynamic> envelope;
+  final List<int> salt;
+  final List<int> nonce;
+  final List<int> cipherText;
+  final List<int> mac;
+  final int iterations;
+
+  try {
+    final decoded = jsonDecode(utf8.decode(bytes));
+
+    if (decoded is! Map<String, dynamic> ||
+        decoded['format'] != CardShareCodec.formatName) {
+      throw notACardFile;
+    }
+
+    envelope = decoded;
+
+    if (envelope['version'] != CardShareCodec.formatVersion) {
+      throw const CardShareException(
+        'This file was made by a newer version of the app. '
+        'Update the app and try again.',
+      );
+    }
+
+    final rawIterations = envelope['iterations'];
+
+    if (rawIterations is! int ||
+        rawIterations < CardShareCodec._minIterations ||
+        rawIterations > CardShareCodec._maxIterations) {
+      throw notACardFile;
+    }
+
+    iterations = rawIterations;
+    salt = base64Decode(envelope['salt'] as String);
+    nonce = base64Decode(envelope['nonce'] as String);
+    cipherText = base64Decode(envelope['cipherText'] as String);
+    mac = base64Decode(envelope['mac'] as String);
+  } on CardShareException {
+    rethrow;
+  } on FormatException {
+    throw notACardFile;
+  } on TypeError {
+    throw notACardFile;
+  }
+
+  final algorithm = AesGcm.with256bits();
+  final key = await _deriveKey(passphrase, salt, iterations);
+
+  final List<int> clearText;
+
+  try {
+    clearText = await algorithm.decrypt(
+      SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
+      secretKey: key,
+      aad: CardShareCodec._associatedData,
+    );
+  } on SecretBoxAuthenticationError {
+    throw const CardShareException(
+      'Wrong passphrase, or the file is damaged.',
+    );
+  } on ArgumentError {
+    throw notACardFile;
+  }
+
+  try {
+    final payload = jsonDecode(utf8.decode(clearText));
+    final cards = (payload as Map<String, dynamic>)['cards'] as List<dynamic>;
+
+    return cards.cast<Map<String, dynamic>>();
+  } on FormatException {
+    throw notACardFile;
+  } on TypeError {
+    throw notACardFile;
+  }
+}
+
+Future<SecretKey> _deriveKey(
+  String passphrase,
+  List<int> salt,
+  int iterations,
+) {
+  final pbkdf2 = Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: iterations,
+    bits: 256,
+  );
+
+  return pbkdf2.deriveKeyFromPassword(password: passphrase, nonce: salt);
+}
+
+/// Cards from a shared file, split by whether they can be added.
+class CardImportPlan {
+  final List<LoyaltyCard> cardsToAdd;
+  final List<LoyaltyCard> duplicates;
+
+  const CardImportPlan({required this.cardsToAdd, required this.duplicates});
+}
+
+/// Applies the same cleaning as when cards are loaded from storage, so an
+/// imported card looks and behaves like one added by hand.
+LoyaltyCard normaliseImportedCard(LoyaltyCard card) {
+  final memberNumber = card.memberNumber.trim();
+  final matchedStore = BrandHelper.findStoreByName(card.storeName);
+
+  return LoyaltyCard(
+    storeName: matchedStore?.name ?? card.storeName.trim(),
+    memberNumber: memberNumber,
+    barcodeNumber: memberNumber,
+    barcodeFormat: card.barcodeFormat,
+    cardColor: BrandHelper.getBrandColor(card.storeName),
+    notes: card.notes,
+    logoDomain: card.logoDomain.trim().isNotEmpty
+        ? card.logoDomain.trim()
+        : matchedStore?.domain ?? '',
+    customColor: card.customColor,
+  );
+}
+
+/// Decides which imported cards are new. A card whose member number already
+/// exists, or appears twice in the file, is reported as a duplicate and never
+/// replaces an existing card. Cards without a member number are ignored.
+CardImportPlan planCardImport({
+  required List<LoyaltyCard> existing,
+  required List<LoyaltyCard> incoming,
+}) {
+  final knownNumbers = existing.map((card) => card.memberNumber.trim()).toSet();
+  final cardsToAdd = <LoyaltyCard>[];
+  final duplicates = <LoyaltyCard>[];
+
+  for (final rawCard in incoming) {
+    final card = normaliseImportedCard(rawCard);
+
+    if (card.memberNumber.isEmpty || card.storeName.isEmpty) {
+      continue;
+    }
+
+    if (knownNumbers.add(card.memberNumber)) {
+      cardsToAdd.add(card);
+    } else {
+      duplicates.add(card);
+    }
+  }
+
+  return CardImportPlan(cardsToAdd: cardsToAdd, duplicates: duplicates);
+}
