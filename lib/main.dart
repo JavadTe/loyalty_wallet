@@ -62,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final CardStore cardStore;
   late final ApiCredentialStore apiCredentialStore;
   String searchQuery = '';
+  final TextEditingController searchController = TextEditingController();
   String? storageMessage;
   bool working = false;
 
@@ -117,6 +118,12 @@ class _HomeScreenState extends State<HomeScreen> {
     apiCredentialStore =
         widget.apiCredentialStore ?? SecureApiCredentialStore();
     loadCards();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   void showMessage(String message) {
@@ -618,13 +625,26 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 24),
 
                     TextField(
+                      controller: searchController,
                       decoration: InputDecoration(
                         hintText: 'Search cards',
                         prefixIcon: const Icon(Icons.search),
+                        suffixIcon: searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.close),
+                                tooltip: 'Clear search',
+                                onPressed: () {
+                                  searchController.clear();
+                                  setState(() {
+                                    searchQuery = '';
+                                  });
+                                },
+                              ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: const Color(0xFFECEEF2),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(28),
                           borderSide: BorderSide.none,
                         ),
                       ),
@@ -656,9 +676,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 itemCount: filteredCards.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 1.08,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.6,
                 ),
                 itemBuilder: (context, index) {
                   final card = filteredCards[index];
@@ -690,25 +710,25 @@ class LoyaltyCardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brandColor = card.displayColor;
+    final isLight =
+        ThemeData.estimateBrightnessForColor(brandColor) == Brightness.light;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(28),
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: brandColor,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+    // Flat tile with small corners. Light colours get a thin outline so they
+    // do not blend into the page background.
+    return Material(
+      color: brandColor,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: isLight
+            ? BorderSide(color: Colors.black.withValues(alpha: 0.12))
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        onTap: onTap,
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: BrandLogo(
               storeName: card.storeName,
               logoDomain: card.logoDomain,
