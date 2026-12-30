@@ -47,6 +47,11 @@ void main() {
 
       await tester.enterText(find.byType(TextField).at(0), 'Flybuys');
       await tester.enterText(find.byType(TextField).at(1), '123456');
+      await tester.scrollUntilVisible(
+        find.text('Save Card'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Save Card'));
       await tester.pumpAndSettle();
 
@@ -61,6 +66,11 @@ void main() {
       await tester.enterText(find.byType(TextField).at(1), '123456');
       await tester.tap(find.byKey(const Key('card-colour-$_blue')));
       await tester.pump();
+      await tester.scrollUntilVisible(
+        find.text('Save Card'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Save Card'));
       await tester.pumpAndSettle();
 
@@ -79,6 +89,11 @@ void main() {
       );
 
       final kept = await _open(tester, existingCard: card);
+      await tester.scrollUntilVisible(
+        find.text('Update Card'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Update Card'));
       await tester.pumpAndSettle();
       expect(kept.result!['customColor'], _blue);
@@ -86,6 +101,11 @@ void main() {
       final cleared = await _open(tester, existingCard: card);
       await tester.tap(find.byKey(const Key('card-colour-auto')));
       await tester.pump();
+      await tester.scrollUntilVisible(
+        find.text('Update Card'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Update Card'));
       await tester.pumpAndSettle();
       expect(cleared.result!['customColor'], isNull);

@@ -53,6 +53,11 @@ Future<void> _addCardThroughUi(
   final fields = find.byType(TextField);
   await tester.enterText(fields.at(0), store);
   await tester.enterText(fields.at(1), number);
+  await tester.scrollUntilVisible(
+    find.text('Save Card'),
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.tap(find.text('Save Card'));
   await tester.pumpAndSettle();
 }
@@ -198,6 +203,11 @@ void main() {
 
       // Re-enter the same number, as happens when a user taps and retypes it.
       await tester.enterText(find.byType(TextField).at(1), '4006381333931');
+      await tester.scrollUntilVisible(
+        find.text('Update Card'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Update Card'));
       await tester.pumpAndSettle();
 
@@ -239,6 +249,11 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).at(1), 'AB-12');
+      await tester.scrollUntilVisible(
+        find.text('Update Card'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Update Card'));
       await tester.pumpAndSettle();
 

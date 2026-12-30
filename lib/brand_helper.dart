@@ -116,6 +116,27 @@ class BrandHelper {
     return matchedStore?.domain;
   }
 
+  /// Turns what a person typed (`https://www.example.com.au/shop`, `Example.com`)
+  /// into a plain website address like `example.com.au`. Returns an empty
+  /// string when the text is blank or is not a website address.
+  static String cleanDomain(String text) {
+    var value = text.trim().toLowerCase();
+
+    value = value.replaceFirst(RegExp(r'^[a-z][a-z0-9+.-]*://'), '');
+    value = value.replaceFirst(RegExp(r'^www\.'), '');
+
+    final end = value.indexOf(RegExp(r'[/?#:]'));
+    if (end != -1) {
+      value = value.substring(0, end);
+    }
+
+    final looksLikeDomain = RegExp(
+      r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$',
+    );
+
+    return looksLikeDomain.hasMatch(value) ? value : '';
+  }
+
   static String _normalise(String value) {
     return value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '').trim();
   }
