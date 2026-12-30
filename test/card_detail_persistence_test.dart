@@ -87,7 +87,9 @@ void main() {
         jsonDecode(cardStore.cards.single) as Map<String, dynamic>;
 
     expect(savedCard['memberNumber'], '987654321');
-    expect(savedCard['barcodeNumber'], '987654321');
+    // Old fields are no longer written back to storage.
+    expect(savedCard.containsKey('barcodeNumber'), isFalse);
+    expect(savedCard.containsKey('cardColor'), isFalse);
     expect(find.text('Card updated.'), findsOneWidget);
     // The detail page was scrolled down to reach "Edit card"; scroll back up
     // so the card number is on screen (off-screen list items are not built).

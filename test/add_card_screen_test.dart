@@ -49,8 +49,6 @@ void main() {
       final existingCard = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '123456',
-        barcodeNumber: '123456',
-        cardColor: 0xFF0288D1,
         notes: 'Test note',
       );
 
@@ -127,8 +125,8 @@ void main() {
       expect(result!['storeName'], 'Flybuys');
       expect(result!['memberNumber'], '123456');
 
-      // Barcode number should now match the member/card number.
-      expect(result!['barcodeNumber'], '123456');
+      // The saved data no longer carries a separate barcode number.
+      expect(result!.containsKey('barcodeNumber'), isFalse);
     });
 
     testWidgets('returns updated card data when Update Card is tapped', (
@@ -139,8 +137,6 @@ void main() {
       final existingCard = LoyaltyCard(
         storeName: 'Myer',
         memberNumber: '333333',
-        barcodeNumber: '333333',
-        cardColor: 0xFF000000,
         notes: 'Existing note',
       );
 
@@ -190,7 +186,6 @@ void main() {
       expect(result, isNotNull);
       expect(result!['storeName'], 'IKEA');
       expect(result!['memberNumber'], '444444');
-      expect(result!['barcodeNumber'], '444444');
     });
   });
 
@@ -305,8 +300,6 @@ void main() {
       final card = LoyaltyCard(
         storeName: 'Random Shop',
         memberNumber: '1',
-        barcodeNumber: '1',
-        cardColor: 0xFF222222,
         logoDomain: 'randomshop.com',
       );
       await tester.pumpWidget(

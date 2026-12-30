@@ -38,8 +38,6 @@ class TestData {
     return LoyaltyCard(
       storeName: storeName,
       memberNumber: memberNumber,
-      barcodeNumber: memberNumber,
-      cardColor: BrandHelper.getBrandColor(storeName),
       notes: notes,
       logoDomain: BrandHelper.getKnownDomain(storeName) ?? '',
     );

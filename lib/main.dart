@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'add_card_screen.dart';
 import 'api_credential_store.dart';
 import 'api_settings_screen.dart';
+import 'app_palette.dart';
 import 'app_settings.dart';
 import 'brand_helper.dart';
 import 'brand_logo.dart';
@@ -25,7 +26,7 @@ void main() {
   runApp(const LoyaltyWalletApp());
 }
 
-class LoyaltyWalletApp extends StatelessWidget {
+class LoyaltyWalletApp extends StatefulWidget {
   final CardStore? cardStore;
   final ApiCredentialStore? apiCredentialStore;
   final SettingsStore? settingsStore;
@@ -38,20 +39,45 @@ class LoyaltyWalletApp extends StatelessWidget {
   });
 
   @override
+  State<LoyaltyWalletApp> createState() => _LoyaltyWalletAppState();
+}
+
+class _LoyaltyWalletAppState extends State<LoyaltyWalletApp> {
+  late final SettingsController settingsController;
+
+  @override
+  void initState() {
+    super.initState();
+    settingsController = SettingsController(
+      widget.settingsStore ?? SharedPreferencesSettingsStore(),
+    );
+    settingsController.load();
+  }
+
+  @override
+  void dispose() {
+    settingsController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Loyalty Wallet',
-      theme: ThemeData(
-        scaffoldBackgroundColor: const Color(0xFFF7F7FA),
-        colorSchemeSeed: Colors.black,
-        useMaterial3: true,
-      ),
-      home: HomeScreen(
-        cardStore: cardStore,
-        apiCredentialStore: apiCredentialStore,
-        settingsStore: settingsStore,
-      ),
+    return ListenableBuilder(
+      listenable: settingsController,
+      builder: (context, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Loyalty Wallet',
+          theme: buildAppTheme(Brightness.light),
+          darkTheme: buildAppTheme(Brightness.dark),
+          themeMode: settingsController.settings.themeMode,
+          home: HomeScreen(
+            cardStore: widget.cardStore,
+            apiCredentialStore: widget.apiCredentialStore,
+            settingsController: settingsController,
+          ),
+        );
+      },
     );
   }
 }
@@ -59,13 +85,13 @@ class LoyaltyWalletApp extends StatelessWidget {
 class HomeScreen extends StatefulWidget {
   final CardStore? cardStore;
   final ApiCredentialStore? apiCredentialStore;
-  final SettingsStore? settingsStore;
+  final SettingsController settingsController;
 
   const HomeScreen({
     super.key,
     this.cardStore,
     this.apiCredentialStore,
-    this.settingsStore,
+    required this.settingsController,
   });
 
   @override
@@ -76,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<LoyaltyCard> cards = [];
   late final CardStore cardStore;
   late final ApiCredentialStore apiCredentialStore;
-  late final SettingsController settingsController;
+  SettingsController get settingsController => widget.settingsController;
   String? logoKey;
   String searchQuery = '';
   final TextEditingController searchController = TextEditingController();
@@ -138,10 +164,6 @@ class _HomeScreenState extends State<HomeScreen> {
     cardStore = widget.cardStore ?? SecureCardStore();
     apiCredentialStore =
         widget.apiCredentialStore ?? SecureApiCredentialStore();
-    settingsController = SettingsController(
-      widget.settingsStore ?? SharedPreferencesSettingsStore(),
-    );
-    settingsController.load();
     loadLogoKey();
     loadCards();
   }
@@ -149,7 +171,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     searchController.dispose();
-    settingsController.dispose();
     super.dispose();
   }
 
@@ -358,11 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
           LoyaltyCard(
             storeName: matchedStore?.name ?? card.storeName,
             memberNumber: memberNumber,
-            barcodeNumber: card.barcodeNumber.trim().isNotEmpty
-                ? card.barcodeNumber.trim()
-                : memberNumber,
             barcodeFormat: card.barcodeFormat,
-            cardColor: BrandHelper.getBrandColor(card.storeName),
             notes: card.notes,
             logoDomain: card.logoDomain.trim().isNotEmpty
                 ? card.logoDomain.trim()
@@ -434,9 +451,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return LoyaltyCard(
         storeName: matchedStore?.name ?? result.storeName,
         memberNumber: memberNumber,
-        barcodeNumber: memberNumber,
         barcodeFormat: result.barcodeFormat,
-        cardColor: BrandHelper.getBrandColor(result.storeName),
         notes: result.notes,
         logoDomain: result.logoDomain.trim().isNotEmpty
             ? result.logoDomain.trim()
@@ -461,9 +476,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return LoyaltyCard(
       storeName: storeName,
       memberNumber: memberNumber,
-      barcodeNumber: memberNumber,
       barcodeFormat: barcodeFormat,
-      cardColor: BrandHelper.getBrandColor(storeName),
       notes: notes,
       logoDomain: logoDomain,
       customColor: result['customColor'] as int?,
@@ -547,6 +560,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onDelete: deleteCard,
           onShare: (cardToShare) => shareCards([cardToShare]),
           fullBrightness: settingsController.settings.fullBrightness,
+          keepAwake: settingsController.settings.keepScreenAwake,
           logoKey: logoKey,
         ),
       ),
@@ -657,9 +671,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (working) const LinearProgressIndicator(),
-                    const Text(
+                    Text(
                       'Your loyalty cards in one place',
-                      style: TextStyle(fontSize: 16, color: Colors.black54),
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: AppPalette.of(context).mutedText,
+                      ),
                     ),
 
                     if (storageMessage != null) ...[
@@ -667,7 +684,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF3CD),
+                          color: AppPalette.of(context).noticeBackground,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Column(
@@ -675,7 +692,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             Text(
                               storageMessage!,
-                              style: const TextStyle(color: Color(0xFF664D03)),
+                              style: TextStyle(
+                                color: AppPalette.of(context).noticeText,
+                              ),
                             ),
                             if (!storageReadable)
                               TextButton(
@@ -707,7 +726,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 },
                               ),
                         filled: true,
-                        fillColor: const Color(0xFFECEEF2),
+                        fillColor: AppPalette.of(context).searchFill,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(28),
                           borderSide: BorderSide.none,

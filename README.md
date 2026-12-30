@@ -43,6 +43,8 @@ connection**.
 - Show the card as a barcode: Code 128, EAN-13, UPC, QR, PDF417, Aztec and
   more.
 - Pick a colour for each card, or let the app choose one for well-known stores.
+- Settings: full brightness and a screen that stays awake while a card is open,
+  so the barcode can be scanned at the till, and a System, Light or Dark theme.
 - Share one card or the whole wallet as a passphrase-encrypted `.lwallet` file
   through the system share sheet, and import such files.
 - Optional store logos: save your own logo.dev publishable key in the app and
@@ -133,6 +135,9 @@ keystore.
 | `lib/brand_helper.dart`, `lib/store_brand.dart` | Known store names and their colours |
 | `lib/brand_logo.dart` | Text and monogram tile shown on each card |
 | `lib/api_*.dart` | Optional logo.dev key storage and settings screen |
+| `lib/app_settings.dart`, `lib/settings_screen.dart` | Settings: brightness, keep awake, theme |
+| `lib/app_palette.dart` | Light and dark colours |
+| `lib/keep_awake.dart` | Keeps the screen on while a card is open |
 | `lib/logo_key_checker.dart` | Checks a logo.dev key with a timeout before it is saved |
 | `test/` | Unit and widget tests |
 
@@ -157,7 +162,6 @@ security boundaries and how to report a vulnerability.
 
 New contributors are very welcome. Good places to start:
 
-- Make the barcode screen brighter and keep the screen awake while it is shown.
 - Treat the same number at two *different* stores as two different cards
   (today a repeated member number is treated as a duplicate).
 - Open a received `.lwallet` file directly from the share sheet or file manager
@@ -166,9 +170,6 @@ New contributors are very welcome. Good places to start:
 - Import Apple Wallet `.pkpass` cards.
 - Accessibility review: screen readers, large text, contrast.
 - Translations and localisation.
-- Tidy-ups: merge the duplicated barcode-format mapping in
-  `card_detail_screen.dart` into `loyalty_barcode_format.dart`, remove unused
-  card fields, and improve the home grid performance for very large wallets.
 - Screenshots for this README.
 
 Check the open issues, or open one to say what you would like to work on.

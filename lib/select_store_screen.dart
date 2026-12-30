@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
+
 import 'brand_helper.dart';
 import 'store_brand.dart';
 import 'store_index.dart';
@@ -69,7 +71,7 @@ class _SelectStoreScreenState extends State<SelectStoreScreen> {
                       hintText: 'Search store name',
                       prefixIcon: const Icon(Icons.search),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppPalette.of(context).surface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
                         borderSide: BorderSide.none,
@@ -185,8 +187,8 @@ class _LetterIndex extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: activeLetters.contains(letter)
-                            ? Colors.black87
-                            : Colors.black26,
+                            ? AppPalette.of(context).text
+                            : AppPalette.of(context).dimText,
                       ),
                     ),
                   ),
@@ -214,7 +216,7 @@ class _StoreTile extends StatelessWidget {
 
     return Card(
       elevation: 0,
-      color: Colors.white,
+      color: AppPalette.of(context).surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ListTile(
         leading: SizedBox(

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The choices a person can make on the Settings screen.
@@ -6,10 +6,28 @@ class AppSettings {
   /// Turn the screen up to full brightness while a card is open.
   final bool fullBrightness;
 
-  const AppSettings({this.fullBrightness = true});
+  /// Stop the screen from locking while a card is open.
+  final bool keepScreenAwake;
 
-  AppSettings copyWith({bool? fullBrightness}) {
-    return AppSettings(fullBrightness: fullBrightness ?? this.fullBrightness);
+  /// Follow the phone, or always use light or dark mode.
+  final ThemeMode themeMode;
+
+  const AppSettings({
+    this.fullBrightness = true,
+    this.keepScreenAwake = true,
+    this.themeMode = ThemeMode.system,
+  });
+
+  AppSettings copyWith({
+    bool? fullBrightness,
+    bool? keepScreenAwake,
+    ThemeMode? themeMode,
+  }) {
+    return AppSettings(
+      fullBrightness: fullBrightness ?? this.fullBrightness,
+      keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
+      themeMode: themeMode ?? this.themeMode,
+    );
   }
 }
 
@@ -23,6 +41,8 @@ abstract class SettingsStore {
 /// Keeps settings on this phone only, using shared preferences.
 class SharedPreferencesSettingsStore implements SettingsStore {
   static const fullBrightnessKey = 'settings_full_brightness';
+  static const keepScreenAwakeKey = 'settings_keep_screen_awake';
+  static const themeModeKey = 'settings_theme_mode';
 
   @override
   Future<AppSettings> read() async {
@@ -30,6 +50,8 @@ class SharedPreferencesSettingsStore implements SettingsStore {
 
     return AppSettings(
       fullBrightness: preferences.getBool(fullBrightnessKey) ?? true,
+      keepScreenAwake: preferences.getBool(keepScreenAwakeKey) ?? true,
+      themeMode: _themeModeFrom(preferences.getString(themeModeKey)),
     );
   }
 
@@ -38,6 +60,16 @@ class SharedPreferencesSettingsStore implements SettingsStore {
     final preferences = await SharedPreferences.getInstance();
 
     await preferences.setBool(fullBrightnessKey, settings.fullBrightness);
+    await preferences.setBool(keepScreenAwakeKey, settings.keepScreenAwake);
+    await preferences.setString(themeModeKey, settings.themeMode.name);
+  }
+
+  static ThemeMode _themeModeFrom(String? name) {
+    for (final mode in ThemeMode.values) {
+      if (mode.name == name) return mode;
+    }
+
+    return ThemeMode.system;
   }
 }
 

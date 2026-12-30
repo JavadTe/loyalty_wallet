@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
+
 import 'api_credential_store.dart';
 import 'logo_key_checker.dart';
 
@@ -235,17 +237,17 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF2FF),
+                color: AppPalette.of(context).infoBackground,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Text(
+              child: Text(
                 'Store logos come from logo.dev. Paste your own logo.dev '
                 'publishable key (it starts with pk_) to show logos on your '
                 'cards. Without a key the app stays offline and shows initials. '
                 'The key is saved in secure storage on this device and is never '
                 'added to project files or uploaded to GitHub. A rooted or '
                 'compromised device may still expose locally stored secrets.',
-                style: TextStyle(color: Color(0xFF123A63)),
+                style: TextStyle(color: AppPalette.of(context).infoText),
               ),
             ),
             const SizedBox(height: 24),
@@ -274,10 +276,10 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                 style: TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'This can take up to 10 seconds.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black54),
+                style: TextStyle(color: AppPalette.of(context).mutedText),
               ),
             ] else ...[
               if (resultMessage != null) ...[
@@ -285,8 +287,8 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: resultIsError
-                        ? const Color(0xFFFDECEA)
-                        : const Color(0xFFE8F5E9),
+                        ? AppPalette.of(context).errorBackground
+                        : AppPalette.of(context).successBackground,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
@@ -313,7 +315,9 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                     hasSavedApiKey
                         ? Icons.check_circle_outline
                         : Icons.info_outline,
-                    color: hasSavedApiKey ? Colors.green : Colors.black54,
+                    color: hasSavedApiKey
+                        ? Colors.green
+                        : AppPalette.of(context).mutedText,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
