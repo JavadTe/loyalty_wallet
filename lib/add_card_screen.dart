@@ -39,6 +39,8 @@ class _AddCardScreenState extends State<AddCardScreen> {
   final memberController = TextEditingController();
 
   String selectedLogoDomain = '';
+  String? storeError;
+  String? numberError;
   int? selectedCustomColor;
   LoyaltyBarcodeFormat selectedBarcodeFormat = LoyaltyBarcodeFormat.code128;
 
@@ -137,17 +139,13 @@ class _AddCardScreenState extends State<AddCardScreen> {
     final storeName = storeController.text.trim();
     final memberNumber = memberController.text.trim();
 
-    if (storeName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a store name.')),
-      );
-      return;
-    }
-
-    if (memberNumber.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a member/card number.')),
-      );
+    if (storeName.isEmpty || memberNumber.isEmpty) {
+      setState(() {
+        storeError = storeName.isEmpty ? 'Please enter a store name.' : null;
+        numberError = memberNumber.isEmpty
+            ? 'Please enter a member/card number.'
+            : null;
+      });
       return;
     }
 
@@ -185,84 +183,97 @@ class _AddCardScreenState extends State<AddCardScreen> {
       appBar: AppBar(
         title: Text(widget.existingCard == null ? 'Add Card' : 'Edit Card'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _BrandPreview(
-            storeName: storeName,
-            brandColor: brandColor,
-            logoDomain: effectiveLogoDomain,
-          ),
-
-          const SizedBox(height: 12),
-
-          _ColorPicker(
-            selectedColor: selectedCustomColor,
-            onChanged: (color) {
-              setState(() {
-                selectedCustomColor = color;
-              });
-            },
-          ),
-
-          const SizedBox(height: 16),
-
-          OutlinedButton.icon(
-            onPressed: selectStore,
-            icon: const Icon(Icons.store_outlined),
-            label: const Text('Select store from list'),
-          ),
-
-          const SizedBox(height: 16),
-
-          TextField(
-            controller: storeController,
-            decoration: const InputDecoration(
-              labelText: 'Store name',
-              hintText: 'Example: Flybuys',
-              border: OutlineInputBorder(),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            _BrandPreview(
+              storeName: storeName,
+              brandColor: brandColor,
+              logoDomain: effectiveLogoDomain,
             ),
-            onChanged: (_) {
-              setState(() {
-                selectedLogoDomain = '';
-              });
-            },
-          ),
 
-          const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
-          TextField(
-            controller: memberController,
-            keyboardType: TextInputType.text,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: InputDecoration(
-              labelText: 'Member / card number',
-              helperText: 'This number will also be used as the barcode.',
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                onPressed: scannerSupported ? scanMemberNumber : null,
-                icon: const Icon(Icons.qr_code_scanner),
-                tooltip: scannerSupported
-                    ? 'Scan barcode'
-                    : 'Scanning is not supported on this platform',
+            _ColorPicker(
+              selectedColor: selectedCustomColor,
+              onChanged: (color) {
+                setState(() {
+                  selectedCustomColor = color;
+                });
+              },
+            ),
+
+            const SizedBox(height: 16),
+
+            OutlinedButton.icon(
+              onPressed: selectStore,
+              icon: const Icon(Icons.store_outlined),
+              label: const Text('Select store from list'),
+            ),
+
+            const SizedBox(height: 16),
+
+            TextField(
+              controller: storeController,
+              decoration: InputDecoration(
+                labelText: 'Store name',
+                hintText: 'Example: Flybuys',
+                errorText: storeError,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) {
+                setState(() {
+                  selectedLogoDomain = '';
+                  storeError = null;
+                });
+              },
+            ),
+
+            const SizedBox(height: 16),
+
+            TextField(
+              controller: memberController,
+              keyboardType: TextInputType.text,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: 'Member / card number',
+                helperText: 'This number will also be used as the barcode.',
+                errorText: numberError,
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  onPressed: scannerSupported ? scanMemberNumber : null,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  tooltip: scannerSupported
+                      ? 'Scan barcode'
+                      : 'Scanning is not supported on this platform',
+                ),
+              ),
+              onChanged: (value) {
+                if (numberError != null) {
+                  setState(() {
+                    numberError = null;
+                  });
+                }
+                updateFormatForTypedNumber(value);
+              },
+            ),
+
+            const SizedBox(height: 24),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: saveCard,
+                child: Text(
+                  widget.existingCard == null ? 'Save Card' : 'Update Card',
+                ),
               ),
             ),
-            onChanged: updateFormatForTypedNumber,
-          ),
-
-          const SizedBox(height: 24),
-
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: saveCard,
-              child: Text(
-                widget.existingCard == null ? 'Save Card' : 'Update Card',
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

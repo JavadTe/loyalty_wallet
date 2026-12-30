@@ -296,255 +296,258 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 18,
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                  decoration: BoxDecoration(
-                    color: brandColor,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                      topRight: Radius.circular(20),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 18,
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: headerTextColor.withValues(alpha: 0.18),
-                        ),
-                        child: Text(
-                          cardInitials(currentCard.storeName),
-                          style: TextStyle(
-                            color: headerTextColor,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                    decoration: BoxDecoration(
+                      color: brandColor,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(20),
+                        topRight: Radius.circular(20),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          currentCard.storeName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: headerTextColor,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-                  child: Column(
-                    children: [
-                      if (hasCardNumber && barcodeIsValid) ...[
-                        BarcodeWidget(
-                          barcode: barcode,
-                          data: cardNumber,
-                          width: double.infinity,
-                          height: 180,
-                          drawText: false,
-                        ),
-                        const SizedBox(height: 14),
-                        SelectableText(
-                          cardNumber,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 1.0,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ] else
+                    ),
+                    child: Row(
+                      children: [
                         Container(
-                          width: double.infinity,
-                          height: 140,
+                          width: 48,
+                          height: 48,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F1F4),
-                            borderRadius: BorderRadius.circular(18),
+                            shape: BoxShape.circle,
+                            color: headerTextColor.withValues(alpha: 0.18),
                           ),
                           child: Text(
-                            hasCardNumber
-                                ? 'This barcode value is invalid.'
-                                : 'No card number added',
-                            style: const TextStyle(
-                              color: Colors.black54,
-                              fontSize: 16,
+                            cardInitials(currentCard.storeName),
+                            style: TextStyle(
+                              color: headerTextColor,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
-
-                      const SizedBox(height: 16),
-
-                      if (hasCardNumber)
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.copy),
-                            label: const Text('Copy card number'),
-                            onPressed: () => _copyCardNumber(cardNumber),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            currentCard.storeName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: headerTextColor,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
 
-          if (hasNotes) ...[
-            const SizedBox(height: 24),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF8E1),
-                borderRadius: BorderRadius.circular(16),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                    child: Column(
+                      children: [
+                        if (hasCardNumber && barcodeIsValid) ...[
+                          BarcodeWidget(
+                            barcode: barcode,
+                            data: cardNumber,
+                            width: double.infinity,
+                            height: 180,
+                            drawText: false,
+                          ),
+                          const SizedBox(height: 14),
+                          SelectableText(
+                            cardNumber,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 1.0,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ] else
+                          Container(
+                            width: double.infinity,
+                            height: 140,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F1F4),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Text(
+                              hasCardNumber
+                                  ? 'This barcode value is invalid.'
+                                  : 'No card number added',
+                              style: const TextStyle(
+                                color: Colors.black54,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+
+                        const SizedBox(height: 16),
+
+                        if (hasCardNumber)
+                          SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.copy),
+                              label: const Text('Copy card number'),
+                              onPressed: () => _copyCardNumber(cardNumber),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: const [
-                      Icon(
-                        Icons.sticky_note_2_outlined,
-                        size: 20,
-                        color: Color(0xFF8D6E00),
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Notes',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+            ),
+
+            if (hasNotes) ...[
+              const SizedBox(height: 24),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(
+                          Icons.sticky_note_2_outlined,
+                          size: 20,
                           color: Color(0xFF8D6E00),
                         ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Notes',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF8D6E00),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      currentCard.notes,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.black87,
+                        height: 1.4,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    currentCard.notes,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: Colors.black87,
-                      height: 1.4,
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 28),
-
-          const Padding(
-            padding: EdgeInsets.only(left: 4),
-            child: Text(
-              'MANAGE',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                color: Colors.black54,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+                  ],
                 ),
-              ],
+              ),
+            ],
+
+            const SizedBox(height: 28),
+
+            const Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Text(
+                'MANAGE',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: Colors.black54,
+                ),
+              ),
             ),
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  _ManageTile(
-                    icon: Icons.edit_outlined,
-                    title: 'Edit card',
-                    onTap: _editCard,
-                  ),
 
-                  _ManageTile(
-                    icon: Icons.notes_outlined,
-                    title: hasNotes ? 'Edit notes' : 'Add notes',
-                    subtitle: hasNotes
-                        ? 'Tap to update notes'
-                        : 'No notes added',
-                    onTap: _editNotes,
-                  ),
+            const SizedBox(height: 10),
 
-                  if (widget.onShare != null)
-                    _ManageTile(
-                      icon: Icons.ios_share,
-                      title: 'Share card',
-                      subtitle: 'Send an encrypted copy to family',
-                      onTap: () => widget.onShare!(currentCard),
-                    ),
-
-                  _ManageTile(
-                    icon: Icons.photo_camera_outlined,
-                    title: 'Photos',
-                    subtitle: 'Coming later',
-                    onTap: () {},
-                  ),
-
-                  _ManageTile(
-                    icon: Icons.delete_outline,
-                    title: 'Delete card',
-                    isDanger: true,
-                    showDivider: false,
-                    onTap: _confirmDelete,
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    _ManageTile(
+                      icon: Icons.edit_outlined,
+                      title: 'Edit card',
+                      onTap: _editCard,
+                    ),
+
+                    _ManageTile(
+                      icon: Icons.notes_outlined,
+                      title: hasNotes ? 'Edit notes' : 'Add notes',
+                      subtitle: hasNotes
+                          ? 'Tap to update notes'
+                          : 'No notes added',
+                      onTap: _editNotes,
+                    ),
+
+                    if (widget.onShare != null)
+                      _ManageTile(
+                        icon: Icons.ios_share,
+                        title: 'Share card',
+                        subtitle: 'Send an encrypted copy to family',
+                        onTap: () => widget.onShare!(currentCard),
+                      ),
+
+                    _ManageTile(
+                      icon: Icons.photo_camera_outlined,
+                      title: 'Photos',
+                      subtitle: 'Coming later',
+                      onTap: () {},
+                    ),
+
+                    _ManageTile(
+                      icon: Icons.delete_outline,
+                      title: 'Delete card',
+                      isDanger: true,
+                      showDivider: false,
+                      onTap: _confirmDelete,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-        ],
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }

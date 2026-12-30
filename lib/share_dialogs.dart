@@ -87,7 +87,9 @@ class _PassphraseDialog extends StatefulWidget {
 class _PassphraseDialogState extends State<_PassphraseDialog> {
   final passphraseController = TextEditingController();
   final confirmController = TextEditingController();
-  String? errorText;
+  String? passphraseError;
+  String? confirmError;
+  bool showPassphrase = false;
 
   @override
   void dispose() {
@@ -102,21 +104,23 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
     if (widget.confirm) {
       if (passphrase.length < CardShareCodec.minPassphraseLength) {
         setState(() {
-          errorText =
+          passphraseError =
               'Use at least ${CardShareCodec.minPassphraseLength} characters.';
+          confirmError = null;
         });
         return;
       }
 
       if (passphrase != confirmController.text) {
         setState(() {
-          errorText = 'The passphrases do not match.';
+          passphraseError = null;
+          confirmError = 'The passphrases do not match.';
         });
         return;
       }
     } else if (passphrase.isEmpty) {
       setState(() {
-        errorText = 'Enter the passphrase.';
+        passphraseError = 'Enter the passphrase.';
       });
       return;
     }
@@ -127,7 +131,13 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.confirm ? 'Protect with a passphrase' : 'Passphrase'),
+      // Compact spacing so the whole dialog, including any error message,
+      // stays visible above the keyboard without scrolling.
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+      contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      title: Text(widget.confirm ? 'Set a passphrase' : 'Passphrase'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -137,37 +147,70 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
               const Padding(
                 padding: EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'Tell the person you are sharing with this passphrase '
-                  'separately, not in the same message as the file. '
-                  'It cannot be recovered if forgotten.',
+                  'Tell them the passphrase separately. '
+                  "It can't be recovered if forgotten.",
                 ),
               ),
             TextField(
               controller: passphraseController,
-              obscureText: true,
+              obscureText: !showPassphrase,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: const InputDecoration(
+              textInputAction: widget.confirm
+                  ? TextInputAction.next
+                  : TextInputAction.done,
+              onSubmitted: widget.confirm ? null : (_) => submit(),
+              onChanged: (_) {
+                if (passphraseError != null) {
+                  setState(() {
+                    passphraseError = null;
+                  });
+                }
+              },
+              decoration: InputDecoration(
                 labelText: 'Passphrase',
-                border: OutlineInputBorder(),
+                helperText: widget.confirm
+                    ? 'At least ${CardShareCodec.minPassphraseLength} characters'
+                    : null,
+                errorText: passphraseError,
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    showPassphrase ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  tooltip: showPassphrase
+                      ? 'Hide passphrase'
+                      : 'Show passphrase',
+                  onPressed: () {
+                    setState(() {
+                      showPassphrase = !showPassphrase;
+                    });
+                  },
+                ),
               ),
             ),
             if (widget.confirm) ...[
               const SizedBox(height: 12),
               TextField(
                 controller: confirmController,
-                obscureText: true,
+                obscureText: !showPassphrase,
                 autocorrect: false,
                 enableSuggestions: false,
-                decoration: const InputDecoration(
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => submit(),
+                onChanged: (_) {
+                  if (confirmError != null) {
+                    setState(() {
+                      confirmError = null;
+                    });
+                  }
+                },
+                decoration: InputDecoration(
                   labelText: 'Repeat passphrase',
-                  border: OutlineInputBorder(),
+                  errorText: confirmError,
+                  border: const OutlineInputBorder(),
                 ),
               ),
-            ],
-            if (errorText != null) ...[
-              const SizedBox(height: 12),
-              Text(errorText!, style: const TextStyle(color: Colors.red)),
             ],
           ],
         ),
