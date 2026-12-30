@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'add_card_screen.dart';
 import 'api_credential_store.dart';
 import 'api_settings_screen.dart';
+import 'app_settings.dart';
 import 'brand_helper.dart';
 import 'brand_logo.dart';
 import 'card_share.dart';
@@ -15,6 +16,7 @@ import 'card_storage.dart';
 import 'card_detail_screen.dart';
 import 'loyalty_card.dart';
 import 'loyalty_barcode_format.dart';
+import 'settings_screen.dart';
 import 'share_dialogs.dart';
 import 'test_data.dart';
 
@@ -26,8 +28,14 @@ void main() {
 class LoyaltyWalletApp extends StatelessWidget {
   final CardStore? cardStore;
   final ApiCredentialStore? apiCredentialStore;
+  final SettingsStore? settingsStore;
 
-  const LoyaltyWalletApp({super.key, this.cardStore, this.apiCredentialStore});
+  const LoyaltyWalletApp({
+    super.key,
+    this.cardStore,
+    this.apiCredentialStore,
+    this.settingsStore,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +50,7 @@ class LoyaltyWalletApp extends StatelessWidget {
       home: HomeScreen(
         cardStore: cardStore,
         apiCredentialStore: apiCredentialStore,
+        settingsStore: settingsStore,
       ),
     );
   }
@@ -50,8 +59,14 @@ class LoyaltyWalletApp extends StatelessWidget {
 class HomeScreen extends StatefulWidget {
   final CardStore? cardStore;
   final ApiCredentialStore? apiCredentialStore;
+  final SettingsStore? settingsStore;
 
-  const HomeScreen({super.key, this.cardStore, this.apiCredentialStore});
+  const HomeScreen({
+    super.key,
+    this.cardStore,
+    this.apiCredentialStore,
+    this.settingsStore,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -61,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<LoyaltyCard> cards = [];
   late final CardStore cardStore;
   late final ApiCredentialStore apiCredentialStore;
+  late final SettingsController settingsController;
   String searchQuery = '';
   final TextEditingController searchController = TextEditingController();
   String? storageMessage;
@@ -121,12 +137,17 @@ class _HomeScreenState extends State<HomeScreen> {
     cardStore = widget.cardStore ?? SecureCardStore();
     apiCredentialStore =
         widget.apiCredentialStore ?? SecureApiCredentialStore();
+    settingsController = SettingsController(
+      widget.settingsStore ?? SharedPreferencesSettingsStore(),
+    );
+    settingsController.load();
     loadCards();
   }
 
   @override
   void dispose() {
     searchController.dispose();
+    settingsController.dispose();
     super.dispose();
   }
 
@@ -264,6 +285,15 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => ApiSettingsScreen(credentialStore: apiCredentialStore),
+      ),
+    );
+  }
+
+  Future<void> openSettings() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(controller: settingsController),
       ),
     );
   }
@@ -496,6 +526,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onCardChanged: updateCard,
           onDelete: deleteCard,
           onShare: (cardToShare) => shareCards([cardToShare]),
+          fullBrightness: settingsController.settings.fullBrightness,
         ),
       ),
     );
@@ -562,6 +593,11 @@ class _HomeScreenState extends State<HomeScreen> {
               tooltip: 'Personal API settings',
               onPressed: openApiSettings,
             ),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: openSettings,
+          ),
           if (kDebugMode)
             IconButton(
               icon: const Icon(Icons.science),
