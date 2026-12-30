@@ -130,7 +130,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
             alignment: Alignment.bottomCenter,
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.fromLTRB(
+                24,
+                24,
+                24,
+                24 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
               color: Colors.black.withValues(alpha: 0.65),
               child: const Text(
                 'Point your camera at the barcode',
