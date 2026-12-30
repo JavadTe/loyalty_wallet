@@ -77,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final CardStore cardStore;
   late final ApiCredentialStore apiCredentialStore;
   late final SettingsController settingsController;
+  String? logoKey;
   String searchQuery = '';
   final TextEditingController searchController = TextEditingController();
   String? storageMessage;
@@ -141,6 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.settingsStore ?? SharedPreferencesSettingsStore(),
     );
     settingsController.load();
+    loadLogoKey();
     loadCards();
   }
 
@@ -280,6 +282,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // The user's own logo.dev key. Without one the app makes no network requests
+  // and shows initials instead of logos.
+  Future<void> loadLogoKey() async {
+    String? key;
+
+    try {
+      key = await apiCredentialStore.readApiKey();
+    } catch (_) {
+      key = null;
+    }
+
+    if (!mounted) return;
+
+    setState(() => logoKey = key);
+  }
+
   Future<void> openApiSettings() async {
     await Navigator.push(
       context,
@@ -287,6 +305,8 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => ApiSettingsScreen(credentialStore: apiCredentialStore),
       ),
     );
+
+    if (mounted) await loadLogoKey();
   }
 
   Future<void> openSettings() async {
@@ -527,6 +547,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onDelete: deleteCard,
           onShare: (cardToShare) => shareCards([cardToShare]),
           fullBrightness: settingsController.settings.fullBrightness,
+          logoKey: logoKey,
         ),
       ),
     );
@@ -737,6 +758,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     return LoyaltyCardTile(
                       card: card,
+                      logoKey: logoKey,
                       onTap: () => openCardDetail(card),
                     );
                   },
@@ -756,8 +778,14 @@ class _HomeScreenState extends State<HomeScreen> {
 class LoyaltyCardTile extends StatelessWidget {
   final LoyaltyCard card;
   final VoidCallback onTap;
+  final String? logoKey;
 
-  const LoyaltyCardTile({super.key, required this.card, required this.onTap});
+  const LoyaltyCardTile({
+    super.key,
+    required this.card,
+    required this.onTap,
+    this.logoKey,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -784,6 +812,7 @@ class LoyaltyCardTile extends StatelessWidget {
             child: BrandLogo(
               storeName: card.storeName,
               logoDomain: card.logoDomain,
+              logoKey: logoKey,
               width: 150,
               height: 90,
               fontSize: 24,

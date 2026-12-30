@@ -25,6 +25,9 @@ class CardDetailScreen extends StatefulWidget {
   // Whether to turn the screen up to full brightness while the card is open.
   final bool fullBrightness;
 
+  // The user's logo.dev key, if they saved one. Without it no logo is shown.
+  final String? logoKey;
+
   const CardDetailScreen({
     super.key,
     required this.card,
@@ -32,6 +35,7 @@ class CardDetailScreen extends StatefulWidget {
     required this.onDelete,
     this.onShare,
     this.fullBrightness = true,
+    this.logoKey,
   });
 
   @override
@@ -334,22 +338,13 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: headerTextColor.withValues(alpha: 0.18),
-                          ),
-                          child: Text(
-                            cardInitials(currentCard.storeName),
-                            style: TextStyle(
-                              color: headerTextColor,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                        StoreLogoCircle(
+                          storeName: currentCard.storeName,
+                          logoDomain: currentCard.logoDomain,
+                          logoKey: widget.logoKey,
+                          size: 48,
+                          fontSize: 18,
+                          textColor: headerTextColor,
                         ),
                         const SizedBox(width: 14),
                         Expanded(

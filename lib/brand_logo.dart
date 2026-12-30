@@ -24,9 +24,122 @@ String cardInitials(String storeName) {
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
+/// The address of a store's logo on logo.dev, or null when none can be asked
+/// for: no key saved, no website known, or a key that must stay secret.
+String? logoUrl({required String logoDomain, required String? logoKey}) {
+  final key = logoKey?.trim() ?? '';
+  final domain = logoDomain.trim().toLowerCase();
+
+  if (key.isEmpty || domain.isEmpty) return null;
+
+  // Secret keys (sk_) must never be put in an image address.
+  if (key.startsWith('sk_')) return null;
+
+  if (!RegExp(r'^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$').hasMatch(domain)) {
+    return null;
+  }
+
+  return Uri(
+    scheme: 'https',
+    host: 'img.logo.dev',
+    path: '/$domain',
+    queryParameters: {
+      'token': key,
+      'size': '128',
+      'format': 'png',
+      'retina': 'true',
+      'fallback': '404',
+    },
+  ).toString();
+}
+
+/// A circle that shows the store's logo when one is available, and the
+/// store's initials otherwise (also while the logo loads, or if it fails).
+class StoreLogoCircle extends StatelessWidget {
+  final String storeName;
+  final String logoDomain;
+  final String? logoKey;
+  final double size;
+  final double fontSize;
+  final Color textColor;
+
+  const StoreLogoCircle({
+    super.key,
+    required this.storeName,
+    this.logoDomain = '',
+    this.logoKey,
+    required this.size,
+    required this.fontSize,
+    required this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: textColor.withValues(alpha: 0.18),
+      ),
+      child: Text(
+        cardInitials(storeName),
+        style: TextStyle(
+          color: textColor,
+          fontSize: fontSize,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+
+    final url = logoUrl(logoDomain: logoDomain, logoKey: logoKey);
+
+    if (url == null) return initials;
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        initials,
+        SizedBox(
+          width: size,
+          height: size,
+          child: Image.network(
+            url,
+            fit: BoxFit.contain,
+            // Show nothing until the logo has loaded, so the initials stay
+            // visible while it loads and if it cannot be found.
+            frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+              if (frame == null) return const SizedBox.shrink();
+
+              return DecoratedBox(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(size * 0.16),
+                  child: child,
+                ),
+              );
+            },
+            errorBuilder: (context, error, stackTrace) {
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class BrandLogo extends StatelessWidget {
   final String storeName;
   final String logoDomain;
+
+  /// The user's own logo.dev publishable key. Without one, no logo is
+  /// requested and nothing is sent over the network.
+  final String? logoKey;
   final double width;
   final double height;
   final double fontSize;
@@ -42,6 +155,7 @@ class BrandLogo extends StatelessWidget {
     super.key,
     required this.storeName,
     this.logoDomain = '',
+    this.logoKey,
     required this.width,
     required this.height,
     required this.fontSize,
@@ -83,22 +197,13 @@ class BrandLogo extends StatelessWidget {
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: fontSize * 1.9,
-                      height: fontSize * 1.9,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: textColor.withValues(alpha: 0.18),
-                      ),
-                      child: Text(
-                        cardInitials(displayName),
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: fontSize * 0.85,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                    StoreLogoCircle(
+                      storeName: displayName,
+                      logoDomain: logoDomain,
+                      logoKey: logoKey,
+                      size: fontSize * 1.9,
+                      fontSize: fontSize * 0.85,
+                      textColor: textColor,
                     ),
                     SizedBox(height: fontSize * 0.25),
                     nameText,
