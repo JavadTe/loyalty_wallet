@@ -44,7 +44,8 @@ connection**.
   more.
 - Pick a colour for each card, or let the app choose one for well-known stores.
 - Settings: full brightness and a screen that stays awake while a card is open,
-  so the barcode can be scanned at the till, and a System, Light or Dark theme.
+  so the barcode can be scanned at the till, a System, Light or Dark theme, and
+  an About section with the app version and open source licences.
 - Share one card or the whole wallet as a passphrase-encrypted `.lwallet` file
   through the system share sheet, and import such files.
 - Optional store logos: save your own logo.dev publishable key in the app and
@@ -138,6 +139,7 @@ keystore.
 | `lib/app_settings.dart`, `lib/settings_screen.dart` | Settings: brightness, keep awake, theme |
 | `lib/app_palette.dart` | Light and dark colours |
 | `lib/keep_awake.dart` | Keeps the screen on while a card is open |
+| `lib/app_version.dart` | Reads the app version for the About section |
 | `lib/logo_key_checker.dart` | Checks a logo.dev key with a timeout before it is saved |
 | `test/` | Unit and widget tests |
 
