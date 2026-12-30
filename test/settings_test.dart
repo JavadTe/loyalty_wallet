@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loyalty_wallet/app_settings.dart';
 import 'package:loyalty_wallet/main.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_api_credential_store.dart';
@@ -9,6 +10,16 @@ import 'test_card_store.dart';
 import 'test_settings_store.dart';
 
 void main() {
+  setUp(() {
+    PackageInfo.setMockInitialValues(
+      appName: 'Loyalty Wallet',
+      packageName: 'com.example.loyalty_wallet',
+      version: '1.1.0',
+      buildNumber: '2',
+      buildSignature: '',
+    );
+  });
+
   Future<void> openApp(WidgetTester tester, SettingsStore settingsStore) async {
     await tester.pumpWidget(
       LoyaltyWalletApp(
