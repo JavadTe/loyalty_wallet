@@ -37,9 +37,11 @@ class AddCardScreen extends StatefulWidget {
 class _AddCardScreenState extends State<AddCardScreen> {
   final storeController = TextEditingController();
   final memberController = TextEditingController();
+  final websiteController = TextEditingController();
 
   String selectedLogoDomain = '';
   String? storeError;
+  String? websiteError;
   String? numberError;
   int? selectedCustomColor;
   LoyaltyBarcodeFormat selectedBarcodeFormat = LoyaltyBarcodeFormat.code128;
@@ -74,6 +76,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
       storeController.text = existingCard.storeName;
       memberController.text = existingCard.memberNumber;
       selectedLogoDomain = existingCard.logoDomain;
+      websiteController.text = existingCard.logoDomain;
       selectedCustomColor = existingCard.customColor;
       selectedBarcodeFormat = existingCard.barcodeFormat;
       formatNumber = existingCard.memberNumber.trim();
@@ -98,6 +101,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
   void dispose() {
     storeController.dispose();
     memberController.dispose();
+    websiteController.dispose();
     super.dispose();
   }
 
@@ -114,6 +118,8 @@ class _AddCardScreenState extends State<AddCardScreen> {
     setState(() {
       storeController.text = selectedStore.name;
       selectedLogoDomain = selectedStore.domain;
+      websiteController.text = selectedStore.domain;
+      websiteError = null;
     });
   }
 
@@ -149,11 +155,23 @@ class _AddCardScreenState extends State<AddCardScreen> {
       return;
     }
 
+    final websiteText = websiteController.text.trim();
+    final websiteDomain = BrandHelper.cleanDomain(websiteText);
+
+    if (websiteText.isNotEmpty && websiteDomain.isEmpty) {
+      setState(() {
+        websiteError = 'Enter a website like kitchenwarehouse.com.au';
+      });
+      return;
+    }
+
     final matchedStore = BrandHelper.findStoreByName(storeName);
 
     final storeNameToSave = matchedStore?.name ?? storeName;
 
-    final logoDomainToSave = selectedLogoDomain.trim().isNotEmpty
+    final logoDomainToSave = websiteDomain.isNotEmpty
+        ? websiteDomain
+        : selectedLogoDomain.trim().isNotEmpty
         ? selectedLogoDomain.trim()
         : matchedStore?.domain ?? '';
 
@@ -175,7 +193,10 @@ class _AddCardScreenState extends State<AddCardScreen> {
     final brandColor = chosenColor == null
         ? BrandHelper.getColor(storeName)
         : Color(chosenColor);
-    final effectiveLogoDomain = selectedLogoDomain.trim().isNotEmpty
+    final typedWebsite = BrandHelper.cleanDomain(websiteController.text);
+    final effectiveLogoDomain = typedWebsite.isNotEmpty
+        ? typedWebsite
+        : selectedLogoDomain.trim().isNotEmpty
         ? selectedLogoDomain.trim()
         : BrandHelper.getKnownDomain(storeName) ?? '';
 
@@ -225,6 +246,11 @@ class _AddCardScreenState extends State<AddCardScreen> {
               ),
               onChanged: (_) {
                 setState(() {
+                  // A website filled in by choosing a store from the list goes
+                  // when the name changes. One typed by hand stays.
+                  if (websiteController.text.trim() == selectedLogoDomain) {
+                    websiteController.clear();
+                  }
                   selectedLogoDomain = '';
                   storeError = null;
                 });
@@ -258,6 +284,27 @@ class _AddCardScreenState extends State<AddCardScreen> {
                   });
                 }
                 updateFormatForTypedNumber(value);
+              },
+            ),
+
+            const SizedBox(height: 16),
+
+            TextField(
+              controller: websiteController,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: 'Website (optional)',
+                hintText: 'Example: kitchenwarehouse.com.au',
+                helperText: 'Used to find the store logo, if you saved a key.',
+                errorText: websiteError,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) {
+                setState(() {
+                  websiteError = null;
+                });
               },
             ),
 

@@ -75,6 +75,11 @@ void main() {
 
     final textFields = find.byType(TextField);
     await tester.enterText(textFields.at(1), '987654321');
+    await tester.scrollUntilVisible(
+      find.text('Update Card'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Update Card'));
     await tester.pumpAndSettle();
 
