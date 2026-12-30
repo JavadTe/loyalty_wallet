@@ -174,9 +174,7 @@ void main() {
       final card = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '4006381333931',
-        barcodeNumber: '4006381333931',
         barcodeFormat: LoyaltyBarcodeFormat.ean13,
-        cardColor: 0xFF0055A6,
       );
 
       await tester.pumpWidget(
@@ -221,9 +219,7 @@ void main() {
       final card = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '4006381333931',
-        barcodeNumber: '4006381333931',
         barcodeFormat: LoyaltyBarcodeFormat.ean13,
-        cardColor: 0xFF0055A6,
       );
 
       await tester.pumpWidget(

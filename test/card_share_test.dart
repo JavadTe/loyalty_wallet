@@ -19,9 +19,7 @@ LoyaltyCard _card({
   return LoyaltyCard(
     storeName: storeName,
     memberNumber: memberNumber,
-    barcodeNumber: memberNumber,
     barcodeFormat: format,
-    cardColor: 0xFF0055A6,
     notes: notes,
   );
 }

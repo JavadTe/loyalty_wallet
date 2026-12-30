@@ -6,9 +6,7 @@ import 'loyalty_barcode_format.dart';
 class LoyaltyCard {
   final String storeName;
   final String memberNumber;
-  final String barcodeNumber;
   final LoyaltyBarcodeFormat barcodeFormat;
-  final int cardColor;
   final String notes;
   final String logoDomain;
 
@@ -18,9 +16,7 @@ class LoyaltyCard {
   LoyaltyCard({
     required this.storeName,
     required this.memberNumber,
-    required this.barcodeNumber,
     this.barcodeFormat = LoyaltyBarcodeFormat.code128,
-    required this.cardColor,
     this.notes = '',
     this.logoDomain = '',
     this.customColor,
@@ -37,15 +33,18 @@ class LoyaltyCard {
     return {
       'storeName': storeName,
       'memberNumber': memberNumber,
-      'barcodeNumber': barcodeNumber,
       'barcodeFormat': barcodeFormat.name,
-      'cardColor': cardColor,
       'notes': notes,
       'logoDomain': logoDomain,
       if (customColor != null) 'customColor': customColor,
     };
   }
 
+  /// Reads a card from saved or shared data.
+  ///
+  /// Older files may still contain `barcodeNumber` and `cardColor`. They are
+  /// ignored: the barcode always uses the member number, and the colour comes
+  /// from the store or the person's own choice.
   factory LoyaltyCard.fromJson(Map<String, dynamic> json) {
     final storeName = json['storeName'];
     final memberNumber = json['memberNumber'];
@@ -54,18 +53,10 @@ class LoyaltyCard {
       throw const FormatException('Card name and member number must be text.');
     }
 
-    final barcodeNumber = json['barcodeNumber'];
-    final cardColor = json['cardColor'];
     final notes = json['notes'];
     final logoDomain = json['logoDomain'];
     final customColor = json['customColor'];
 
-    if (barcodeNumber != null && barcodeNumber is! String) {
-      throw const FormatException('Barcode number must be text.');
-    }
-    if (cardColor != null && cardColor is! int) {
-      throw const FormatException('Card colour must be a number.');
-    }
     if (notes != null && notes is! String) {
       throw const FormatException('Card notes must be text.');
     }
@@ -79,11 +70,9 @@ class LoyaltyCard {
     return LoyaltyCard(
       storeName: storeName,
       memberNumber: memberNumber,
-      barcodeNumber: memberNumber,
       barcodeFormat: LoyaltyBarcodeFormat.fromStorage(
         json['barcodeFormat'] as String?,
       ),
-      cardColor: cardColor ?? 0xFF222222,
       notes: notes ?? '',
       logoDomain: logoDomain ?? '',
       customColor: customColor,

@@ -23,7 +23,7 @@ copies.
 
 - Cards and personal API keys use platform-backed secure storage on supported
   mobile platforms.
-- The application does not currently provide cloud backup or synchronization.
+- The application does not currently provide cloud backup or synchronisation.
 - The app makes no network requests unless you save your own logo.dev key. With
   a key it asks logo.dev for store logos using each store's website address, so
   logo.dev can see which stores you have cards for.

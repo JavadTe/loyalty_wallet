@@ -5,7 +5,9 @@ import 'package:screen_brightness/screen_brightness.dart';
 
 import 'add_card_screen.dart';
 import 'brand_helper.dart';
+import 'app_palette.dart';
 import 'brand_logo.dart';
+import 'keep_awake.dart';
 import 'loyalty_card.dart';
 import 'loyalty_barcode_format.dart';
 
@@ -25,6 +27,12 @@ class CardDetailScreen extends StatefulWidget {
   // Whether to turn the screen up to full brightness while the card is open.
   final bool fullBrightness;
 
+  // Whether to stop the screen from locking while the card is open.
+  final bool keepAwake;
+
+  // Keeps the screen on. Tests pass a fake one.
+  final ScreenKeeper? screenKeeper;
+
   // The user's logo.dev key, if they saved one. Without it no logo is shown.
   final String? logoKey;
 
@@ -35,6 +43,8 @@ class CardDetailScreen extends StatefulWidget {
     required this.onDelete,
     this.onShare,
     this.fullBrightness = true,
+    this.keepAwake = true,
+    this.screenKeeper,
     this.logoKey,
   });
 
@@ -44,17 +54,21 @@ class CardDetailScreen extends StatefulWidget {
 
 class _CardDetailScreenState extends State<CardDetailScreen> {
   late LoyaltyCard currentCard;
+  late final ScreenKeeper _screenKeeper;
 
   @override
   void initState() {
     super.initState();
     currentCard = widget.card;
+    _screenKeeper = widget.screenKeeper ?? const WakelockScreenKeeper();
     if (widget.fullBrightness) _setFullBrightness();
+    if (widget.keepAwake) _screenKeeper.keepOn();
   }
 
   @override
   void dispose() {
     if (widget.fullBrightness) _restoreBrightness();
+    if (widget.keepAwake) _screenKeeper.release();
     super.dispose();
   }
 
@@ -80,9 +94,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
       return LoyaltyCard(
         storeName: matchedStore?.name ?? result.storeName,
         memberNumber: memberNumber,
-        barcodeNumber: memberNumber,
         barcodeFormat: result.barcodeFormat,
-        cardColor: BrandHelper.getBrandColor(result.storeName),
         notes: result.notes,
         logoDomain: result.logoDomain.trim().isNotEmpty
             ? result.logoDomain.trim()
@@ -107,9 +119,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     return LoyaltyCard(
       storeName: storeName,
       memberNumber: memberNumber,
-      barcodeNumber: memberNumber,
       barcodeFormat: barcodeFormat,
-      cardColor: BrandHelper.getBrandColor(storeName),
       notes: notes,
       logoDomain: logoDomain,
       customColor: result['customColor'] as int?,
@@ -195,9 +205,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     final updatedCard = LoyaltyCard(
       storeName: currentCard.storeName,
       memberNumber: currentCard.memberNumber,
-      barcodeNumber: currentCard.memberNumber,
       barcodeFormat: currentCard.barcodeFormat,
-      cardColor: BrandHelper.getBrandColor(currentCard.storeName),
       notes: savedNotes,
       logoDomain: currentCard.logoDomain,
       customColor: currentCard.customColor,
@@ -296,9 +304,9 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         ThemeData.estimateBrightnessForColor(brandColor) == Brightness.light
         ? Colors.black
         : Colors.white;
+    final palette = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -431,26 +439,26 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF8E1),
+                  color: palette.noteBackground,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.sticky_note_2_outlined,
                           size: 20,
-                          color: Color(0xFF8D6E00),
+                          color: palette.noteAccent,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
                           'Notes',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF8D6E00),
+                            color: palette.noteAccent,
                           ),
                         ),
                       ],
@@ -458,9 +466,9 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                     const SizedBox(height: 10),
                     Text(
                       currentCard.notes,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
-                        color: Colors.black87,
+                        color: palette.text,
                         height: 1.4,
                       ),
                     ),
@@ -471,15 +479,15 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
 
             const SizedBox(height: 28),
 
-            const Padding(
-              padding: EdgeInsets.only(left: 4),
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
               child: Text(
                 'MANAGE',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.2,
-                  color: Colors.black54,
+                  color: palette.mutedText,
                 ),
               ),
             ),
@@ -498,7 +506,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                 ],
               ),
               child: Material(
-                color: Colors.white,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(16),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -571,7 +579,8 @@ class _ManageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isDanger ? Colors.red : const Color(0xFF1E1B2E);
+    final palette = AppPalette.of(context);
+    final color = isDanger ? Colors.red : palette.strongText;
 
     return Column(
       children: [
@@ -601,9 +610,13 @@ class _ManageTile extends StatelessWidget {
               ? null
               : Text(
                   subtitle!,
-                  style: const TextStyle(fontSize: 13, color: Colors.black54),
+                  style: TextStyle(fontSize: 13, color: palette.mutedText),
                 ),
-          trailing: Icon(Icons.chevron_right, size: 24, color: Colors.black38),
+          trailing: Icon(
+            Icons.chevron_right,
+            size: 24,
+            color: palette.faintText,
+          ),
           onTap: onTap,
         ),
         if (showDivider)

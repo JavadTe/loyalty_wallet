@@ -178,7 +178,6 @@ class _AddCardScreenState extends State<AddCardScreen> {
     Navigator.pop(context, {
       'storeName': storeNameToSave,
       'memberNumber': memberNumber,
-      'barcodeNumber': memberNumber,
       'barcodeFormat': selectedBarcodeFormat.name,
       'logoDomain': logoDomainToSave,
       'notes': widget.existingCard?.notes ?? '',

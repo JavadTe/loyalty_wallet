@@ -251,9 +251,7 @@ LoyaltyCard normaliseImportedCard(LoyaltyCard card) {
   return LoyaltyCard(
     storeName: matchedStore?.name ?? card.storeName.trim(),
     memberNumber: memberNumber,
-    barcodeNumber: memberNumber,
     barcodeFormat: card.barcodeFormat,
-    cardColor: BrandHelper.getBrandColor(card.storeName),
     notes: card.notes,
     logoDomain: card.logoDomain.trim().isNotEmpty
         ? card.logoDomain.trim()

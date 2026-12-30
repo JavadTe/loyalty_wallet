@@ -83,8 +83,6 @@ void main() {
       final card = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '123456',
-        barcodeNumber: '123456',
-        cardColor: 0xFF222222,
         customColor: _blue,
       );
 

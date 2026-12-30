@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
+
 import 'card_share.dart';
 
 /// Asks for a new passphrase (typed twice) to protect a card file.
@@ -52,7 +54,7 @@ Future<bool> confirmImport(BuildContext context, CardImportPlan plan) async {
                       ? '1 card was skipped because you already have its number.'
                       : '$duplicateCount cards were skipped because you '
                             'already have their numbers.',
-                  style: const TextStyle(color: Colors.black54),
+                  style: TextStyle(color: AppPalette.of(context).mutedText),
                 ),
               ],
             ],

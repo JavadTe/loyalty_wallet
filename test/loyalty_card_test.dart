@@ -9,9 +9,7 @@ void main() {
       final card = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '123456',
-        barcodeNumber: '123456',
         barcodeFormat: LoyaltyBarcodeFormat.qrCode,
-        cardColor: 0xFF0288D1,
         notes: 'This is my main Flybuys card.',
       );
 
@@ -19,18 +17,24 @@ void main() {
 
       expect(json['storeName'], 'Flybuys');
       expect(json['memberNumber'], '123456');
-      expect(json['barcodeNumber'], '123456');
       expect(json['barcodeFormat'], 'qrCode');
-      expect(json['cardColor'], 0xFF0288D1);
       expect(json['notes'], 'This is my main Flybuys card.');
+    });
+
+    test('does not write the removed barcodeNumber and cardColor fields', () {
+      final json = LoyaltyCard(
+        storeName: 'Flybuys',
+        memberNumber: '123456',
+      ).toJson();
+
+      expect(json.containsKey('barcodeNumber'), isFalse);
+      expect(json.containsKey('cardColor'), isFalse);
     });
 
     test('creates LoyaltyCard from JSON', () {
       final json = {
         'storeName': 'Myer',
         'memberNumber': '333333',
-        'barcodeNumber': '333333',
-        'cardColor': 0xFF000000,
         'notes': 'Use this card during sales.',
       };
 
@@ -38,39 +42,56 @@ void main() {
 
       expect(card.storeName, 'Myer');
       expect(card.memberNumber, '333333');
-      expect(card.barcodeNumber, '333333');
-      expect(card.cardColor, 0xFF000000);
       expect(card.notes, 'Use this card during sales.');
     });
 
-    test('uses member number as barcode number', () {
-      final json = {
+    test('still reads older files that have barcodeNumber and cardColor', () {
+      final card = LoyaltyCard.fromJson({
         'storeName': 'IKEA',
         'memberNumber': '111111',
         'barcodeNumber': '999999',
         'cardColor': 0xFF0058A3,
-      };
+        'notes': 'Family card.',
+      });
 
-      final card = LoyaltyCard.fromJson(json);
-
+      expect(card.storeName, 'IKEA');
       expect(card.memberNumber, '111111');
-      expect(card.barcodeNumber, '111111');
+      expect(card.notes, 'Family card.');
     });
 
-    test('uses default colour if cardColor is missing', () {
-      final json = {'storeName': 'Unknown Store', 'memberNumber': '222222'};
+    test('ignores the old fields even when they hold odd values', () {
+      final card = LoyaltyCard.fromJson({
+        'storeName': 'IKEA',
+        'memberNumber': '111111',
+        'barcodeNumber': 12,
+        'cardColor': 'red',
+      });
 
-      final card = LoyaltyCard.fromJson(json);
+      expect(card.memberNumber, '111111');
+    });
 
-      expect(card.cardColor, 0xFF222222);
+    test('a card saved now can be read back unchanged', () {
+      final original = LoyaltyCard(
+        storeName: 'Flybuys',
+        memberNumber: '123456',
+        barcodeFormat: LoyaltyBarcodeFormat.ean13,
+        notes: 'Keep safe.',
+        logoDomain: 'flybuys.com.au',
+        customColor: 0xFF1565C0,
+      );
+
+      final copy = LoyaltyCard.fromJson(original.toJson());
+
+      expect(copy.storeName, original.storeName);
+      expect(copy.memberNumber, original.memberNumber);
+      expect(copy.barcodeFormat, original.barcodeFormat);
+      expect(copy.notes, original.notes);
+      expect(copy.logoDomain, original.logoDomain);
+      expect(copy.customColor, original.customColor);
     });
 
     test('uses empty notes if notes are missing', () {
-      final json = {
-        'storeName': 'Flybuys',
-        'memberNumber': '123456',
-        'cardColor': 0xFF0288D1,
-      };
+      final json = {'storeName': 'Flybuys', 'memberNumber': '123456'};
 
       final card = LoyaltyCard.fromJson(json);
 
@@ -91,15 +112,11 @@ void main() {
       final withColour = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '123456',
-        barcodeNumber: '123456',
-        cardColor: 0xFF222222,
         customColor: 0xFF1565C0,
       );
       final withoutColour = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '123456',
-        barcodeNumber: '123456',
-        cardColor: 0xFF222222,
       );
 
       expect(withColour.toJson()['customColor'], 0xFF1565C0);
@@ -112,8 +129,6 @@ void main() {
       final card = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '123456',
-        barcodeNumber: '123456',
-        cardColor: 0xFF222222,
         customColor: 0xFF6A1B9A,
       );
 
