@@ -32,7 +32,8 @@ connection**.
   small encrypted file by any route: a messaging app, email, Bluetooth, a USB
   stick. Only someone who also knows the passphrase can open it.
 - **Honest and simple.** Cards are shown as clean colour tiles with a monogram.
-  The app ships no retailer logos, so there are no trademark problems.
+  The app ships no retailer logos, so there are no trademark problems. If you
+  want logos on your own phone, you can add your own logo.dev key (see below).
 
 ## Features
 
@@ -44,8 +45,31 @@ connection**.
 - Pick a colour for each card, or let the app choose one for well-known stores.
 - Share one card or the whole wallet as a passphrase-encrypted `.lwallet` file
   through the system share sheet, and import such files.
-- Optional personal API key, saved in secure storage (not connected to any
-  service yet).
+- Optional store logos: save your own logo.dev publishable key in the app and
+  logos are fetched from logo.dev by each store's website address. The key is
+  kept in secure storage on your phone only. Without a key the app makes no
+  network requests.
+- Key check: when you save a key, the app first asks logo.dev for one logo to
+  make sure the key works, with a loading screen and a 10-second limit. A
+  rejected key is not saved. If logo.dev cannot be reached, you can choose
+  "Save without checking".
+
+## Store logos (optional)
+
+1. Create a free account at [logo.dev](https://www.logo.dev) and copy your
+   **publishable** key (it starts with `pk_`). Never use the secret key
+   (`sk_`); the app refuses it.
+2. Do not add website or domain restrictions to the key. A phone app has no
+   website, so a restricted key is rejected.
+3. In the app, open the key screen from the home screen (the "Personal API
+   settings" button, Android and iOS only), paste the key and tap **Save key**.
+4. Each family phone needs its own key entry. Keys are not shared in
+   `.lwallet` files and are never stored in this repository.
+
+Only the store's website address and your key are sent to logo.dev, over
+HTTPS. logo.dev can therefore see which stores you have cards for, but not
+your card numbers or barcodes. Remove the key in the same screen to turn logos
+off again.
 
 ## Sharing cards with family
 
@@ -108,7 +132,8 @@ keystore.
 | `lib/scanner_screen.dart` | Camera barcode scanner |
 | `lib/brand_helper.dart`, `lib/store_brand.dart` | Known store names and their colours |
 | `lib/brand_logo.dart` | Text and monogram tile shown on each card |
-| `lib/api_*.dart` | Optional personal API key storage and settings screen |
+| `lib/api_*.dart` | Optional logo.dev key storage and settings screen |
+| `lib/logo_key_checker.dart` | Checks a logo.dev key with a timeout before it is saved |
 | `test/` | Unit and widget tests |
 
 ## Privacy and security

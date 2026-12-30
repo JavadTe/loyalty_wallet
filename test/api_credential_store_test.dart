@@ -50,4 +50,16 @@ void main() {
 
     expect(await store.readApiKey(), isNull);
   });
+
+  test('only ever keeps one key: saving again replaces the old one', () async {
+    final secureValues = MemorySecureValueStore();
+    final store = SecureApiCredentialStore(secureStore: secureValues);
+
+    await store.saveApiKey('pk_first_value');
+    await store.saveApiKey('pk_second_value');
+
+    expect(await store.readApiKey(), 'pk_second_value');
+    expect(secureValues.values.length, 1);
+    expect(secureValues.values.values.single, 'pk_second_value');
+  });
 }

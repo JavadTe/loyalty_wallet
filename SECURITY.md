@@ -24,6 +24,12 @@ copies.
 - Cards and personal API keys use platform-backed secure storage on supported
   mobile platforms.
 - The application does not currently provide cloud backup or synchronization.
+- The app makes no network requests unless you save your own logo.dev key. With
+  a key it asks logo.dev for store logos using each store's website address, so
+  logo.dev can see which stores you have cards for.
+- Before a logo.dev key is saved, the app sends it to logo.dev once to check it
+  works, with a 10-second limit. The key is sent only to logo.dev over HTTPS and
+  is never logged. A secret key (`sk_`) is refused and never sent.
 - Shared card files (`.lwallet`) are encrypted with AES-256-GCM using a key
   derived from the sender's passphrase with PBKDF2-HMAC-SHA256. Their strength
   depends on the passphrase: anyone who has both the file and the passphrase can
