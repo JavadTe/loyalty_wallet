@@ -66,6 +66,10 @@ class _HomeScreenState extends State<HomeScreen> {
   String? storageMessage;
   bool working = false;
 
+  // True while the saved cards are being read, so the screen can show a
+  // spinner instead of looking empty.
+  bool loadingCards = true;
+
   // False until the saved cards have been read successfully, and again if the
   // read fails. Saving is blocked in that state, because writing the (empty)
   // list would erase the stored cards.
@@ -265,6 +269,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> loadCards() async {
+    if (!loadingCards) setState(() => loadingCards = true);
+
     List<String> savedCards;
 
     try {
@@ -273,6 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
 
       setState(() {
+        loadingCards = false;
         storageReadable = false;
         storageMessage =
             'Could not read saved cards securely. Changes are disabled '
@@ -322,6 +329,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
 
     setState(() {
+      loadingCards = false;
       storageReadable = true;
       unreadableCardRecords = unreadableRecords;
       cards.clear();
@@ -670,26 +678,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              sliver: SliverGrid.builder(
-                itemCount: filteredCards.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.6,
+            if (loadingCards)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.only(top: 48),
+                  child: Center(child: CircularProgressIndicator()),
                 ),
-                itemBuilder: (context, index) {
-                  final card = filteredCards[index];
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                sliver: SliverGrid.builder(
+                  itemCount: filteredCards.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.6,
+                  ),
+                  itemBuilder: (context, index) {
+                    final card = filteredCards[index];
 
-                  return LoyaltyCardTile(
-                    card: card,
-                    onTap: () => openCardDetail(card),
-                  );
-                },
+                    return LoyaltyCardTile(
+                      card: card,
+                      onTap: () => openCardDetail(card),
+                    );
+                  },
+                ),
               ),
-            ),
           ],
         ),
       ),
