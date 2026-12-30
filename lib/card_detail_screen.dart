@@ -22,12 +22,16 @@ class CardDetailScreen extends StatefulWidget {
   final CardDeleteCallback onDelete;
   final CardShareCallback? onShare;
 
+  // Whether to turn the screen up to full brightness while the card is open.
+  final bool fullBrightness;
+
   const CardDetailScreen({
     super.key,
     required this.card,
     required this.onCardChanged,
     required this.onDelete,
     this.onShare,
+    this.fullBrightness = true,
   });
 
   @override
@@ -41,12 +45,12 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
   void initState() {
     super.initState();
     currentCard = widget.card;
-    _setFullBrightness();
+    if (widget.fullBrightness) _setFullBrightness();
   }
 
   @override
   void dispose() {
-    _restoreBrightness();
+    if (widget.fullBrightness) _restoreBrightness();
     super.dispose();
   }
 
