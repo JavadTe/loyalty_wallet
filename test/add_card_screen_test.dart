@@ -3,20 +3,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loyalty_wallet/add_card_screen.dart';
 import 'package:loyalty_wallet/loyalty_card.dart';
 
+/// A tall test screen, so every field on the add and edit screen is built.
+/// The list builds only the fields near the visible area.
+void _tallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 void main() {
   group('AddCardScreen', () {
     testWidgets('shows Add Card title when adding a new card', (tester) async {
+      _tallScreen(tester);
       await tester.pumpWidget(const MaterialApp(home: AddCardScreen()));
 
       expect(find.text('Add Card'), findsOneWidget);
       expect(find.text('Store name'), findsOneWidget);
       expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
 
-      // The screen has 3 input fields:
+      // The screen has 4 input fields:
       // 1. Store name
-      // 2. Member/card number
-      // 3. Website (optional)
-      expect(find.byType(TextField), findsNWidgets(3));
+      // 2. Card number
+      // 3. Member number (optional)
+      // 4. Website (optional)
+      expect(find.byType(TextField), findsNWidgets(4));
 
       // The button is at the bottom, so the screen scrolls to reach it.
       await tester.scrollUntilVisible(
@@ -46,6 +57,7 @@ void main() {
     testWidgets('shows Edit Card title when editing existing card', (
       tester,
     ) async {
+      _tallScreen(tester);
       final existingCard = LoyaltyCard(
         storeName: 'Flybuys',
         memberNumber: '123456',
@@ -60,7 +72,7 @@ void main() {
 
       final textFields = find.byType(TextField);
 
-      expect(textFields, findsNWidgets(3));
+      expect(textFields, findsNWidgets(4));
 
       final storeNameField = tester.widget<TextField>(textFields.at(0));
       final memberNumberField = tester.widget<TextField>(textFields.at(1));
@@ -77,6 +89,7 @@ void main() {
     });
 
     testWidgets('returns card data when Save Card is tapped', (tester) async {
+      _tallScreen(tester);
       Map<String, dynamic>? result;
 
       await tester.pumpWidget(
@@ -108,7 +121,7 @@ void main() {
 
       final textFields = find.byType(TextField);
 
-      expect(textFields, findsNWidgets(3));
+      expect(textFields, findsNWidgets(4));
 
       await tester.enterText(textFields.at(0), 'Flybuys');
       await tester.enterText(textFields.at(1), '123456');
@@ -132,6 +145,7 @@ void main() {
     testWidgets('returns updated card data when Update Card is tapped', (
       tester,
     ) async {
+      _tallScreen(tester);
       Map<String, dynamic>? result;
 
       final existingCard = LoyaltyCard(
@@ -170,7 +184,7 @@ void main() {
 
       final textFields = find.byType(TextField);
 
-      expect(textFields, findsNWidgets(3));
+      expect(textFields, findsNWidgets(4));
 
       await tester.enterText(textFields.at(0), 'IKEA');
       await tester.enterText(textFields.at(1), '444444');
@@ -195,6 +209,7 @@ void main() {
       required String store,
       String website = '',
     }) async {
+      _tallScreen(tester);
       Map<String, dynamic>? result;
 
       await tester.pumpWidget(
@@ -223,7 +238,7 @@ void main() {
       await tester.enterText(fields.at(0), store);
       await tester.enterText(fields.at(1), '123456');
       if (website.isNotEmpty) {
-        await tester.enterText(fields.at(2), website);
+        await tester.enterText(fields.at(3), website);
       }
       await tester.scrollUntilVisible(
         find.text('Save Card'),
@@ -237,6 +252,7 @@ void main() {
     }
 
     testWidgets('has an optional website field', (tester) async {
+      _tallScreen(tester);
       await tester.pumpWidget(const MaterialApp(home: AddCardScreen()));
 
       expect(find.text('Website (optional)'), findsOneWidget);
@@ -297,6 +313,7 @@ void main() {
     });
 
     testWidgets('editing a card shows its saved website', (tester) async {
+      _tallScreen(tester);
       final card = LoyaltyCard(
         storeName: 'Random Shop',
         memberNumber: '1',
@@ -306,7 +323,7 @@ void main() {
         MaterialApp(home: AddCardScreen(existingCard: card)),
       );
 
-      final website = tester.widget<TextField>(find.byType(TextField).at(2));
+      final website = tester.widget<TextField>(find.byType(TextField).at(3));
       expect(website.controller?.text, 'randomshop.com');
     });
   });

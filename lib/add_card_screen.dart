@@ -37,6 +37,7 @@ class AddCardScreen extends StatefulWidget {
 class _AddCardScreenState extends State<AddCardScreen> {
   final storeController = TextEditingController();
   final memberController = TextEditingController();
+  final memberIdController = TextEditingController();
   final websiteController = TextEditingController();
 
   String selectedLogoDomain = '';
@@ -75,6 +76,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
     if (existingCard != null) {
       storeController.text = existingCard.storeName;
       memberController.text = existingCard.memberNumber;
+      memberIdController.text = existingCard.memberId;
       selectedLogoDomain = existingCard.logoDomain;
       websiteController.text = existingCard.logoDomain;
       selectedCustomColor = existingCard.customColor;
@@ -101,6 +103,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
   void dispose() {
     storeController.dispose();
     memberController.dispose();
+    memberIdController.dispose();
     websiteController.dispose();
     super.dispose();
   }
@@ -149,7 +152,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
       setState(() {
         storeError = storeName.isEmpty ? 'Please enter a store name.' : null;
         numberError = memberNumber.isEmpty
-            ? 'Please enter a member/card number.'
+            ? 'Please enter a card number.'
             : null;
       });
       return;
@@ -176,8 +179,10 @@ class _AddCardScreenState extends State<AddCardScreen> {
         : matchedStore?.domain ?? '';
 
     Navigator.pop(context, {
+      'id': widget.existingCard?.id,
       'storeName': storeNameToSave,
       'memberNumber': memberNumber,
+      'memberId': memberIdController.text.trim(),
       'barcodeFormat': selectedBarcodeFormat.name,
       'logoDomain': logoDomainToSave,
       'notes': widget.existingCard?.notes ?? '',
@@ -264,8 +269,8 @@ class _AddCardScreenState extends State<AddCardScreen> {
               autocorrect: false,
               enableSuggestions: false,
               decoration: InputDecoration(
-                labelText: 'Member / card number',
-                helperText: 'This number will also be used as the barcode.',
+                labelText: 'Card number',
+                helperText: 'This number is used as the barcode.',
                 errorText: numberError,
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
@@ -284,6 +289,23 @@ class _AddCardScreenState extends State<AddCardScreen> {
                 }
                 updateFormatForTypedNumber(value);
               },
+            ),
+
+            const SizedBox(height: 16),
+
+            TextField(
+              key: const Key('member-number-field'),
+              controller: memberIdController,
+              keyboardType: TextInputType.text,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(
+                labelText: 'Member number (optional)',
+                helperText:
+                    'Some stores have a separate member number. It is shown '
+                    'under the barcode and is not used for it.',
+                border: OutlineInputBorder(),
+              ),
             ),
 
             const SizedBox(height: 16),

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 import 'brand_helper.dart';
+import 'card_id.dart';
 import 'loyalty_card.dart';
 
 /// A problem with a shared card file that can be shown to the user.
@@ -25,6 +26,10 @@ class CardShareException implements Exception {
 class CardShareCodec {
   static const formatName = 'loyalty_wallet_share';
   static const formatVersion = 1;
+
+  /// The version of the card data inside the encrypted file. Files made before
+  /// this existed have none and still open.
+  static const payloadFormatVersion = LoyaltyCard.formatVersion;
   static const fileExtension = 'lwallet';
   static const defaultFileName = 'loyalty-cards.$fileExtension';
   static const minPassphraseLength = 8;
@@ -118,7 +123,12 @@ Future<Uint8List> _encode(
   final nonce = algorithm.newNonce();
 
   final box = await algorithm.encrypt(
-    utf8.encode(jsonEncode({'cards': cardJson})),
+    utf8.encode(
+      jsonEncode({
+        'formatVersion': CardShareCodec.payloadFormatVersion,
+        'cards': cardJson,
+      }),
+    ),
     secretKey: key,
     nonce: nonce,
     aad: CardShareCodec._associatedData,
@@ -210,7 +220,22 @@ Future<List<Map<String, dynamic>>> _decode(
 
   try {
     final payload = jsonDecode(utf8.decode(clearText));
-    final cards = (payload as Map<String, dynamic>)['cards'] as List<dynamic>;
+    final payloadMap = payload as Map<String, dynamic>;
+    final payloadVersion = payloadMap['formatVersion'];
+
+    if (payloadVersion != null) {
+      if (payloadVersion is! int) {
+        throw notACardFile;
+      }
+      if (payloadVersion > CardShareCodec.payloadFormatVersion) {
+        throw const CardShareException(
+          'This file was made by a newer version of the app. '
+          'Update the app and try again.',
+        );
+      }
+    }
+
+    final cards = payloadMap['cards'] as List<dynamic>;
 
     return cards.cast<Map<String, dynamic>>();
   } on FormatException {
@@ -249,8 +274,10 @@ LoyaltyCard normaliseImportedCard(LoyaltyCard card) {
   final matchedStore = BrandHelper.findStoreByName(card.storeName);
 
   return LoyaltyCard(
+    id: card.id,
     storeName: matchedStore?.name ?? card.storeName.trim(),
     memberNumber: memberNumber,
+    memberId: card.memberId.trim(),
     barcodeFormat: card.barcodeFormat,
     notes: card.notes,
     logoDomain: card.logoDomain.trim().isNotEmpty
@@ -260,14 +287,17 @@ LoyaltyCard normaliseImportedCard(LoyaltyCard card) {
   );
 }
 
-/// Decides which imported cards are new. A card whose member number already
+/// Decides which imported cards are new. A card whose card number already
 /// exists, or appears twice in the file, is reported as a duplicate and never
-/// replaces an existing card. Cards without a member number are ignored.
+/// replaces an existing card. Cards without a card number are ignored. A new
+/// card keeps its ID from the file, unless that ID is already used by another
+/// card in the wallet, in which case it gets a fresh one.
 CardImportPlan planCardImport({
   required List<LoyaltyCard> existing,
   required List<LoyaltyCard> incoming,
 }) {
   final knownNumbers = existing.map((card) => card.memberNumber.trim()).toSet();
+  final knownIds = existing.map((card) => card.id).toSet();
   final cardsToAdd = <LoyaltyCard>[];
   final duplicates = <LoyaltyCard>[];
 
@@ -279,7 +309,9 @@ CardImportPlan planCardImport({
     }
 
     if (knownNumbers.add(card.memberNumber)) {
-      cardsToAdd.add(card);
+      cardsToAdd.add(
+        knownIds.add(card.id) ? card : card.copyWith(id: generateCardId()),
+      );
     } else {
       duplicates.add(card);
     }

@@ -92,8 +92,10 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
       final memberNumber = result.memberNumber.trim();
 
       return LoyaltyCard(
+        id: result.id,
         storeName: matchedStore?.name ?? result.storeName,
         memberNumber: memberNumber,
+        memberId: result.memberId.trim(),
         barcodeFormat: result.barcodeFormat,
         notes: result.notes,
         logoDomain: result.logoDomain.trim().isNotEmpty
@@ -105,6 +107,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
 
     final rawStoreName = result['storeName'] ?? '';
     final memberNumber = result['memberNumber'] ?? '';
+    final memberId = (result['memberId'] ?? '').toString().trim();
     final notes = result['notes'] ?? currentCard.notes;
     final rawLogoDomain = result['logoDomain'] ?? currentCard.logoDomain;
     final barcodeFormat = LoyaltyBarcodeFormat.fromStorage(
@@ -117,8 +120,11 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         : matchedStore?.domain ?? '';
 
     return LoyaltyCard(
+      // An edit keeps the card's own ID.
+      id: (result['id'] as String?) ?? currentCard.id,
       storeName: storeName,
       memberNumber: memberNumber,
+      memberId: memberId,
       barcodeFormat: barcodeFormat,
       notes: notes,
       logoDomain: logoDomain,
@@ -202,14 +208,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
       return;
     }
 
-    final updatedCard = LoyaltyCard(
-      storeName: currentCard.storeName,
-      memberNumber: currentCard.memberNumber,
-      barcodeFormat: currentCard.barcodeFormat,
-      notes: savedNotes,
-      logoDomain: currentCard.logoDomain,
-      customColor: currentCard.customColor,
-    );
+    final updatedCard = currentCard.copyWith(notes: savedNotes);
     final saveError = await widget.onCardChanged(currentCard, updatedCard);
 
     if (!mounted) {
@@ -291,12 +290,26 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     ).showSnackBar(const SnackBar(content: Text('Card number copied.')));
   }
 
+  Future<void> _copyMemberNumber(String memberNumber) async {
+    await Clipboard.setData(ClipboardData(text: memberNumber));
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Member number copied.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final brandColor = currentCard.displayColor;
 
     final cardNumber = currentCard.memberNumber.trim();
     final hasCardNumber = cardNumber.isNotEmpty;
+    final memberNumber = currentCard.memberId.trim();
+    final hasMemberNumber = memberNumber.isNotEmpty;
     final hasNotes = currentCard.notes.trim().isNotEmpty;
     final barcode = currentCard.barcodeFormat.barcode;
     final barcodeIsValid = barcode.isValid(cardNumber);
@@ -414,6 +427,29 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                             ),
                           ),
 
+                        if (hasMemberNumber) ...[
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Member number',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.black54,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          SelectableText(
+                            memberNumber,
+                            key: const Key('member-number-text'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 1.0,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
+
                         const SizedBox(height: 16),
 
                         if (hasCardNumber)
@@ -426,6 +462,19 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                               onPressed: () => _copyCardNumber(cardNumber),
                             ),
                           ),
+
+                        if (hasMemberNumber) ...[
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.copy),
+                              label: const Text('Copy member number'),
+                              onPressed: () => _copyMemberNumber(memberNumber),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -132,11 +132,12 @@ void main() {
       'notes': '',
       'logoDomain': 'flybuys.com.au',
     });
-    final cardStore = MemoryCardStore(cards: [originalCard]);
+    // Writes fail from the start. Loading a card saved before IDs existed
+    // tries to write its new ID back, and that failure must change nothing.
+    final cardStore = MemoryCardStore(cards: [originalCard], failWrites: true);
 
     await tester.pumpWidget(LoyaltyWalletApp(cardStore: cardStore));
     await tester.pumpAndSettle();
-    cardStore.failWrites = true;
 
     await tester.tap(find.byType(LoyaltyCardTile));
     await tester.pumpAndSettle();
