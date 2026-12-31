@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'app_palette.dart';
-
 import 'card_share.dart';
 
 /// Asks for a new passphrase (typed twice) to protect a card file.
@@ -20,61 +18,6 @@ Future<String?> askExistingPassphrase(BuildContext context) {
     context: context,
     builder: (_) => const _PassphraseDialog(confirm: false),
   );
-}
-
-/// Shows what an import will do. Returns true if the user confirms.
-Future<bool> confirmImport(BuildContext context, CardImportPlan plan) async {
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) {
-      final duplicateCount = plan.duplicates.length;
-
-      return AlertDialog(
-        title: Text(
-          plan.cardsToAdd.length == 1
-              ? 'Add 1 card?'
-              : 'Add ${plan.cardsToAdd.length} cards?',
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final card in plan.cardsToAdd)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(card.storeName),
-                  subtitle: Text(card.memberNumber),
-                ),
-              if (duplicateCount > 0) ...[
-                const SizedBox(height: 12),
-                Text(
-                  duplicateCount == 1
-                      ? '1 card was skipped because you already have its number.'
-                      : '$duplicateCount cards were skipped because you '
-                            'already have their numbers.',
-                  style: TextStyle(color: AppPalette.of(context).mutedText),
-                ),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Add'),
-          ),
-        ],
-      );
-    },
-  );
-
-  return result == true;
 }
 
 class _PassphraseDialog extends StatefulWidget {

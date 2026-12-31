@@ -12,9 +12,11 @@ import 'app_palette.dart';
 import 'app_settings.dart';
 import 'brand_helper.dart';
 import 'brand_logo.dart';
+import 'card_import_review.dart';
 import 'card_share.dart';
 import 'card_storage.dart';
 import 'card_detail_screen.dart';
+import 'import_review_screen.dart';
 import 'loyalty_card.dart';
 import 'loyalty_barcode_format.dart';
 import 'settings_screen.dart';
@@ -251,11 +253,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
     setState(() => working = true);
 
-    CardImportPlan plan;
+    ImportReview review;
 
     try {
-      final incoming = await CardShareCodec.decode(bytes, passphrase);
-      plan = planCardImport(existing: cards, incoming: incoming);
+      final decoded = await CardShareCodec.decodeDetailed(bytes, passphrase);
+      review = buildImportReview(
+        existing: cards,
+        incoming: decoded.cards,
+        skipped: decoded.skipped,
+      );
     } on CardShareException catch (error) {
       if (mounted) {
         setState(() => working = false);
@@ -273,20 +279,34 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() => working = false);
 
-    if (plan.cardsToAdd.isEmpty) {
+    if (!review.hasChoices) {
       showMessage(
-        plan.duplicates.isEmpty
-            ? 'The file contains no cards.'
-            : 'You already have all the cards in this file.',
+        review.alreadyHave.isNotEmpty
+            ? 'You already have all the cards in this file.'
+            : review.invalidCount > 0
+            ? 'No valid cards were found in this file.'
+            : 'The file contains no cards.',
       );
       return;
     }
 
-    final confirmed = await confirmImport(context, plan);
+    final reviewed = await Navigator.push<ImportReview>(
+      context,
+      MaterialPageRoute(builder: (_) => ImportReviewScreen(review: review)),
+    );
 
-    if (!confirmed || !mounted) return;
+    if (reviewed == null || !mounted) return;
 
-    final saved = await saveCardList([...cards, ...plan.cardsToAdd]);
+    // Cards may have changed while the review was open, so apply the choices
+    // to the wallet as it is now.
+    final outcome = applyImportReview(cards, reviewed);
+
+    if (outcome.added == 0 && outcome.updated == 0) {
+      showMessage('No cards were changed.');
+      return;
+    }
+
+    final saved = await saveCardList(outcome.cards);
 
     if (!mounted) return;
 
@@ -296,14 +316,25 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     setState(() {
-      cards.addAll(plan.cardsToAdd);
+      cards
+        ..clear()
+        ..addAll(outcome.cards);
     });
 
-    showMessage(
-      plan.cardsToAdd.length == 1
-          ? 'Added 1 card.'
-          : 'Added ${plan.cardsToAdd.length} cards.',
-    );
+    showMessage(importSummary(outcome));
+  }
+
+  String importSummary(ImportOutcome outcome) {
+    final parts = <String>[
+      if (outcome.added > 0)
+        outcome.added == 1 ? 'Added 1 card' : 'Added ${outcome.added} cards',
+      if (outcome.updated > 0)
+        outcome.updated == 1
+            ? 'Updated 1 card'
+            : 'Updated ${outcome.updated} cards',
+    ];
+
+    return '${parts.join('. ')}.';
   }
 
   // The user's own logo.dev key. Without one the app makes no network requests

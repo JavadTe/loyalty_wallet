@@ -36,6 +36,9 @@ class CardShareCodec {
   static const defaultIterations = 200000;
   static const maxFileBytes = 5 * 1024 * 1024;
 
+  /// The most cards one file may hold. More than this is not a real wallet.
+  static const maxCards = 500;
+
   static const _minIterations = 10000;
   static const _maxIterations = 2000000;
   static const _saltLength = 16;
@@ -77,6 +80,22 @@ class CardShareCodec {
     String passphrase, {
     bool useIsolate = true,
   }) async {
+    final result = await decodeDetailed(
+      bytes,
+      passphrase,
+      useIsolate: useIsolate,
+    );
+
+    return result.cards;
+  }
+
+  /// Like [decode], but also says how many cards in the file could not be
+  /// read and were left out.
+  static Future<({List<LoyaltyCard> cards, int skipped})> decodeDetailed(
+    List<int> bytes,
+    String passphrase, {
+    bool useIsolate = true,
+  }) async {
     if (bytes.length > maxFileBytes) {
       throw const CardShareException(
         'This file is too large to be a card file.',
@@ -94,16 +113,18 @@ class CardShareCodec {
     }
 
     final cards = <LoyaltyCard>[];
+    var skipped = 0;
 
     for (final json in cardJson) {
       try {
         cards.add(LoyaltyCard.fromJson(json));
       } on FormatException {
         // Skip a single malformed card rather than rejecting the whole file.
+        skipped++;
       }
     }
 
-    return cards;
+    return (cards: cards, skipped: skipped);
   }
 }
 
@@ -236,6 +257,10 @@ Future<List<Map<String, dynamic>>> _decode(
     }
 
     final cards = payloadMap['cards'] as List<dynamic>;
+
+    if (cards.length > CardShareCodec.maxCards) {
+      throw const CardShareException('This file has too many cards.');
+    }
 
     return cards.cast<Map<String, dynamic>>();
   } on FormatException {
