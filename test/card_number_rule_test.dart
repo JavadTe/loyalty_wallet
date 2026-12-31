@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loyalty_wallet/add_card_screen.dart';
 import 'package:loyalty_wallet/card_share.dart';
 import 'package:loyalty_wallet/loyalty_card.dart';
 import 'package:loyalty_wallet/main.dart';
@@ -110,6 +111,49 @@ void main() {
       return store;
     }
 
+    testWidgets('the add form shows the message and keeps what was typed', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AddCardScreen(
+            cardNumberCheck: (number) =>
+                number == '123456' ? 'This card number is already used.' : null,
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField).at(0), 'Coles');
+      await tester.enterText(find.byType(TextField).at(1), '123456');
+      await tester.scrollUntilVisible(
+        find.text('Save Card'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Save Card'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('This card number is already used.'), findsOneWidget);
+      expect(find.byType(AddCardScreen), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+        'Coles',
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+        '123456',
+      );
+
+      // The list scrolled to show the message, so find the field by its text.
+      await tester.enterText(
+        find.widgetWithText(TextField, '123456'),
+        '654321',
+      );
+      // The old message fades out, so wait for the animation to finish.
+      await tester.pumpAndSettle();
+
+      expect(find.text('This card number is already used.'), findsNothing);
+    });
+
     testWidgets('adding a card for another store with a used number is '
         'refused and names the store', (tester) async {
       final store = await open(tester, [_card('Flybuys', '123456')]);
@@ -129,6 +173,12 @@ void main() {
       expect(
         find.text('This card number is already used by Flybuys.'),
         findsOneWidget,
+      );
+      // The form stays open with what was typed, so the number can be fixed.
+      expect(find.byType(AddCardScreen), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+        'Coles',
       );
       expect(store.cards, hasLength(1));
     });
@@ -159,6 +209,7 @@ void main() {
         find.text('This card number is already used by Flybuys.'),
         findsOneWidget,
       );
+      expect(find.byType(AddCardScreen), findsOneWidget);
 
       final numbers = [
         for (final saved in store.cards)

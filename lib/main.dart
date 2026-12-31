@@ -148,6 +148,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return findCardUsingNumber(cards, memberNumber, ignoreCard: ignoreCard);
   }
 
+  /// The message for the add and edit form, or null when the number is free.
+  String? duplicateMessageFor(String cardNumber, {LoyaltyCard? ignoreCard}) {
+    final existing = cardUsingNumber(cardNumber, ignoreCard: ignoreCard);
+
+    return existing == null ? null : duplicateCardNumberMessage(existing);
+  }
+
   void showDuplicateMemberNumberMessage(LoyaltyCard existing) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(duplicateCardNumberMessage(existing))),
@@ -589,6 +596,8 @@ class _HomeScreenState extends State<HomeScreen> {
           onCardChanged: updateCard,
           onDelete: deleteCard,
           onShare: (cardToShare) => shareCards([cardToShare]),
+          cardNumberCheck: (number, editing) =>
+              duplicateMessageFor(number, ignoreCard: editing),
           fullBrightness: settingsController.settings.fullBrightness,
           keepAwake: settingsController.settings.keepScreenAwake,
           logoKey: logoKey,
@@ -600,7 +609,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> addNewCard() async {
     final newCardResult = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const AddCardScreen()),
+      MaterialPageRoute(
+        builder: (_) => AddCardScreen(
+          cardNumberCheck: (number) => duplicateMessageFor(number),
+        ),
+      ),
     );
 
     if (!mounted || newCardResult == null) {
