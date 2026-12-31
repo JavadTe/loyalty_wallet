@@ -51,6 +51,10 @@ connection**.
 - Show the card as a barcode: Code 128, EAN-13, UPC, QR, PDF417, Aztec and
   more.
 - Pick a colour for each card, or let the app choose one for well-known stores.
+- Cards are listed from A to Z. Tap the star on a card (or choose **Add to
+  favourites** in its Manage list) to pin it to the top. You can pin up to two.
+  Pins stay on your own phone: sharing or backing up cards does not carry them.
+  Searching lists the matches from A to Z.
 - Settings: full brightness and a screen that stays awake while a card is open,
   so the barcode can be scanned at the till, a System, Light or Dark theme, a
   text size that changes straight away (it is added to your phone's own text

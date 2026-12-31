@@ -51,12 +51,17 @@ class AppSettings {
   /// When the cards were last saved to a backup file, if ever.
   final DateTime? lastBackup;
 
+  /// The IDs of the cards pinned to the top of the home screen. This stays on
+  /// this phone: a shared or backed-up file does not carry it.
+  final List<String> favouriteCardIds;
+
   const AppSettings({
     this.fullBrightness = true,
     this.keepScreenAwake = true,
     this.themeMode = ThemeMode.system,
     this.textSize = TextSize.normal,
     this.lastBackup,
+    this.favouriteCardIds = const [],
   });
 
   AppSettings copyWith({
@@ -65,6 +70,7 @@ class AppSettings {
     ThemeMode? themeMode,
     TextSize? textSize,
     DateTime? lastBackup,
+    List<String>? favouriteCardIds,
   }) {
     return AppSettings(
       fullBrightness: fullBrightness ?? this.fullBrightness,
@@ -72,6 +78,7 @@ class AppSettings {
       themeMode: themeMode ?? this.themeMode,
       textSize: textSize ?? this.textSize,
       lastBackup: lastBackup ?? this.lastBackup,
+      favouriteCardIds: favouriteCardIds ?? this.favouriteCardIds,
     );
   }
 }
@@ -90,6 +97,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const themeModeKey = 'settings_theme_mode';
   static const textSizeKey = 'settings_text_size';
   static const lastBackupKey = 'settings_last_backup';
+  static const favouriteCardsKey = 'settings_favourite_cards';
 
   @override
   Future<AppSettings> read() async {
@@ -101,6 +109,8 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       themeMode: _themeModeFrom(preferences.getString(themeModeKey)),
       textSize: _textSizeFrom(preferences.getString(textSizeKey)),
       lastBackup: DateTime.tryParse(preferences.getString(lastBackupKey) ?? ''),
+      favouriteCardIds:
+          preferences.getStringList(favouriteCardsKey) ?? const [],
     );
   }
 
@@ -112,6 +122,11 @@ class SharedPreferencesSettingsStore implements SettingsStore {
     await preferences.setBool(keepScreenAwakeKey, settings.keepScreenAwake);
     await preferences.setString(themeModeKey, settings.themeMode.name);
     await preferences.setString(textSizeKey, settings.textSize.name);
+
+    await preferences.setStringList(
+      favouriteCardsKey,
+      settings.favouriteCardIds,
+    );
 
     final lastBackup = settings.lastBackup;
 

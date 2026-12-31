@@ -14,6 +14,7 @@ import 'brand_helper.dart';
 import 'backup.dart';
 import 'brand_logo.dart';
 import 'card_import_review.dart';
+import 'card_order.dart';
 import 'card_share.dart';
 import 'card_storage.dart';
 import 'card_detail_screen.dart';
@@ -625,18 +626,55 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// The cards on the home screen. With no search, pinned favourites come
+  /// first and the rest are A to Z. A search shows its matches A to Z only.
   List<LoyaltyCard> get filteredCards {
     if (searchQuery.isEmpty) {
-      return cards;
+      return orderForHome(cards, settingsController.settings.favouriteCardIds);
     }
 
     final query = searchQuery.toLowerCase();
 
-    return cards.where((card) {
-      return card.storeName.toLowerCase().contains(query) ||
-          card.memberNumber.toLowerCase().contains(query) ||
-          card.memberId.toLowerCase().contains(query);
-    }).toList();
+    return sortedAlphabetically(
+      cards.where((card) {
+        return card.storeName.toLowerCase().contains(query) ||
+            card.memberNumber.toLowerCase().contains(query) ||
+            card.memberId.toLowerCase().contains(query);
+      }).toList(),
+    );
+  }
+
+  bool isFavourite(LoyaltyCard card) {
+    return activeFavourites(
+      cards,
+      settingsController.settings.favouriteCardIds,
+    ).contains(card.id);
+  }
+
+  /// Pins or unpins [card]. Returns whether it is a favourite afterwards.
+  Future<bool> toggleFavouriteCard(LoyaltyCard card) async {
+    final settings = settingsController.settings;
+    final change = toggleFavourite(
+      cards: cards,
+      ids: settings.favouriteCardIds,
+      cardId: card.id,
+    );
+
+    if (change.blocked) {
+      showMessage(
+        'You can pin up to $maxFavourites favourite cards. '
+        'Remove one first.',
+      );
+      return false;
+    }
+
+    await settingsController.update(
+      settings.copyWith(favouriteCardIds: change.ids),
+    );
+
+    if (mounted) setState(() {});
+
+    return change.isFavourite;
   }
 
   LoyaltyCard cardFromResult(
@@ -766,6 +804,8 @@ class _HomeScreenState extends State<HomeScreen> {
           onCardChanged: updateCard,
           onDelete: deleteCard,
           onShare: (cardToShare) => shareCards([cardToShare]),
+          isFavourite: isFavourite(card),
+          onToggleFavourite: toggleFavouriteCard,
           cardNumberCheck: (number, editing) =>
               duplicateMessageFor(number, ignoreCard: editing),
           fullBrightness: settingsController.settings.fullBrightness,
@@ -994,6 +1034,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       card: card,
                       logoKey: logoKey,
                       onTap: () => openCardDetail(card),
+                      isFavourite: isFavourite(card),
+                      onToggleFavourite: () => toggleFavouriteCard(card),
                     );
                   },
                 ),
@@ -1014,11 +1056,18 @@ class LoyaltyCardTile extends StatelessWidget {
   final VoidCallback onTap;
   final String? logoKey;
 
+  /// Whether the card is pinned, and what the star on the tile does. With no
+  /// [onToggleFavourite] the tile shows no star.
+  final bool isFavourite;
+  final VoidCallback? onToggleFavourite;
+
   const LoyaltyCardTile({
     super.key,
     required this.card,
     required this.onTap,
     this.logoKey,
+    this.isFavourite = false,
+    this.onToggleFavourite,
   });
 
   @override
@@ -1044,20 +1093,45 @@ class LoyaltyCardTile extends StatelessWidget {
         // This keeps the grid tidy at any size. The card screen and the rest
         // of the app still follow the setting.
         child: MediaQuery.withNoTextScaling(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: BrandLogo(
-                storeName: card.storeName,
-                logoDomain: card.logoDomain,
-                logoKey: logoKey,
-                width: 150,
-                height: 90,
-                fontSize: 24,
-                backgroundColor: brandColor,
-                showMonogram: true,
+          child: Stack(
+            children: [
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: BrandLogo(
+                    storeName: card.storeName,
+                    logoDomain: card.logoDomain,
+                    logoKey: logoKey,
+                    width: 150,
+                    height: 90,
+                    fontSize: 24,
+                    backgroundColor: brandColor,
+                    showMonogram: true,
+                  ),
+                ),
               ),
-            ),
+              if (onToggleFavourite != null)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: IconButton(
+                    key: Key('favourite-${card.id}'),
+                    tooltip: isFavourite
+                        ? 'Remove from favourites'
+                        : 'Add to favourites',
+                    iconSize: 22,
+                    visualDensity: VisualDensity.compact,
+                    color: (isLight ? Colors.black : Colors.white).withValues(
+                      alpha: isFavourite ? 0.9 : 0.45,
+                    ),
+                    icon: Icon(isFavourite ? Icons.star : Icons.star_border),
+                    onPressed: onToggleFavourite,
+                  ),
+                ),
+            ],
           ),
         ),
       ),

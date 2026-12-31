@@ -24,6 +24,12 @@ class CardDetailScreen extends StatefulWidget {
   final CardDeleteCallback onDelete;
   final CardShareCallback? onShare;
 
+  // Whether the card is pinned to the top of the home screen, and what the
+  // Manage list does to change that. With no callback the option is hidden.
+  // The callback returns whether the card is pinned afterwards.
+  final bool isFavourite;
+  final Future<bool> Function(LoyaltyCard card)? onToggleFavourite;
+
   // Checks a card number typed on the edit screen. [editing] is the card being
   // edited, so it does not clash with itself. Returns a message or null.
   final String? Function(String cardNumber, LoyaltyCard editing)?
@@ -47,6 +53,8 @@ class CardDetailScreen extends StatefulWidget {
     required this.onCardChanged,
     required this.onDelete,
     this.onShare,
+    this.isFavourite = false,
+    this.onToggleFavourite,
     this.cardNumberCheck,
     this.fullBrightness = true,
     this.keepAwake = true,
@@ -60,7 +68,18 @@ class CardDetailScreen extends StatefulWidget {
 
 class _CardDetailScreenState extends State<CardDetailScreen> {
   late LoyaltyCard currentCard;
+  late bool favourite = widget.isFavourite;
   late final ScreenKeeper _screenKeeper;
+
+  Future<void> _toggleFavourite() async {
+    final callback = widget.onToggleFavourite;
+
+    if (callback == null) return;
+
+    final pinned = await callback(currentCard);
+
+    if (mounted) setState(() => favourite = pinned);
+  }
 
   @override
   void initState() {
@@ -576,6 +595,18 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                       title: 'Edit card',
                       onTap: _editCard,
                     ),
+
+                    if (widget.onToggleFavourite != null)
+                      _ManageTile(
+                        icon: favourite ? Icons.star : Icons.star_border,
+                        title: favourite
+                            ? 'Remove from favourites'
+                            : 'Add to favourites',
+                        subtitle: favourite
+                            ? 'Pinned at the top of your home screen'
+                            : 'Pin up to 2 cards at the top of your home screen',
+                        onTap: _toggleFavourite,
+                      ),
 
                     _ManageTile(
                       icon: Icons.notes_outlined,
