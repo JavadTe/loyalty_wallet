@@ -94,6 +94,12 @@ off again.
 5. They open Loyalty Wallet, choose **Import cards**, pick the file and type
    the passphrase. Cards they already have are skipped.
 
+A card number can be used by only one card, whichever store it is for. This
+stops the same number being pasted into a second card by mistake. Adding or
+editing a card with a number that is already in the wallet is refused, and the
+message names the store that uses it. Importing a file skips any card whose
+number is already in the wallet. The optional member number is not checked.
+
 The file is encrypted on your phone with AES-256-GCM, using a key derived from
 your passphrase with PBKDF2-HMAC-SHA256 (200,000 iterations). Nothing is
 uploaded by the app. A lost passphrase cannot be recovered.
@@ -176,8 +182,6 @@ security boundaries and how to report a vulnerability.
 
 New contributors are very welcome. Good places to start:
 
-- Treat the same number at two *different* stores as two different cards
-  (today a repeated member number is treated as a duplicate).
 - Open a received `.lwallet` file directly from the share sheet or file manager
   (Android intent filter, iOS document type).
 - Biometric or PIN lock for the app.

@@ -143,32 +143,14 @@ class _HomeScreenState extends State<HomeScreen> {
         defaultTargetPlatform == TargetPlatform.iOS;
   }
 
-  bool memberNumberAlreadyExists(
-    String memberNumber, {
-    LoyaltyCard? ignoreCard,
-  }) {
-    final cleanedMemberNumber = memberNumber.trim();
-
-    if (cleanedMemberNumber.isEmpty) {
-      return false;
-    }
-
-    for (final card in cards) {
-      if (ignoreCard != null && card == ignoreCard) {
-        continue;
-      }
-
-      if (card.memberNumber.trim() == cleanedMemberNumber) {
-        return true;
-      }
-    }
-
-    return false;
+  /// The card that already uses [memberNumber], at any store, or null.
+  LoyaltyCard? cardUsingNumber(String memberNumber, {LoyaltyCard? ignoreCard}) {
+    return findCardUsingNumber(cards, memberNumber, ignoreCard: ignoreCard);
   }
 
-  void showDuplicateMemberNumberMessage() {
+  void showDuplicateMemberNumberMessage(LoyaltyCard existing) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('This card number already exists.')),
+      SnackBar(content: Text(duplicateCardNumberMessage(existing))),
     );
   }
 
@@ -534,11 +516,13 @@ class _HomeScreenState extends State<HomeScreen> {
       LoyaltyCard previousCard,
       LoyaltyCard updatedCard,
     ) async {
-      if (memberNumberAlreadyExists(
+      final cardWithSameNumber = cardUsingNumber(
         updatedCard.memberNumber,
         ignoreCard: previousCard,
-      )) {
-        return 'This card number already exists.';
+      );
+
+      if (cardWithSameNumber != null) {
+        return duplicateCardNumberMessage(cardWithSameNumber);
       }
 
       final cardIndex = cards.indexOf(previousCard);
@@ -625,8 +609,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final newCard = cardFromResult(newCardResult);
 
-    if (memberNumberAlreadyExists(newCard.memberNumber)) {
-      showDuplicateMemberNumberMessage();
+    final cardWithSameNumber = cardUsingNumber(newCard.memberNumber);
+
+    if (cardWithSameNumber != null) {
+      showDuplicateMemberNumberMessage(cardWithSameNumber);
       return;
     }
 

@@ -221,7 +221,6 @@ void main() {
         ),
       );
 
-      // The barcode widget keeps its data as bytes.
       expect(
         utf8.decode(
           tester.widget<BarcodeWidget>(find.byType(BarcodeWidget)).data,
@@ -399,7 +398,10 @@ void main() {
       );
       await _save(tester, 'Save Card');
 
-      expect(find.text('This card number already exists.'), findsOneWidget);
+      expect(
+        find.text('This card number is already used by Random Shop.'),
+        findsOneWidget,
+      );
       expect(store.cards, hasLength(1));
     });
   });
