@@ -319,3 +319,42 @@ CardImportPlan planCardImport({
 
   return CardImportPlan(cardsToAdd: cardsToAdd, duplicates: duplicates);
 }
+
+/// Finds the card in [cards] that already uses [cardNumber]. The store does
+/// not matter: a card number can belong to only one card, so a number pasted
+/// into a second card by mistake is caught. [ignoreCard] is skipped, so a
+/// card being edited does not clash with itself. Blank numbers never match.
+LoyaltyCard? findCardUsingNumber(
+  List<LoyaltyCard> cards,
+  String cardNumber, {
+  LoyaltyCard? ignoreCard,
+}) {
+  final cleaned = cardNumber.trim();
+
+  if (cleaned.isEmpty) {
+    return null;
+  }
+
+  for (final card in cards) {
+    if (ignoreCard != null && card == ignoreCard) {
+      continue;
+    }
+
+    if (card.memberNumber.trim() == cleaned) {
+      return card;
+    }
+  }
+
+  return null;
+}
+
+/// The message shown when a card number is already used by [existing].
+String duplicateCardNumberMessage(LoyaltyCard existing) {
+  final store = existing.storeName.trim();
+
+  if (store.isEmpty) {
+    return 'This card number is already used by another card.';
+  }
+
+  return 'This card number is already used by $store.';
+}
