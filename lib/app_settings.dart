@@ -48,11 +48,15 @@ class AppSettings {
   /// How big the text is. Changes apply straight away.
   final TextSize textSize;
 
+  /// When the cards were last saved to a backup file, if ever.
+  final DateTime? lastBackup;
+
   const AppSettings({
     this.fullBrightness = true,
     this.keepScreenAwake = true,
     this.themeMode = ThemeMode.system,
     this.textSize = TextSize.normal,
+    this.lastBackup,
   });
 
   AppSettings copyWith({
@@ -60,12 +64,14 @@ class AppSettings {
     bool? keepScreenAwake,
     ThemeMode? themeMode,
     TextSize? textSize,
+    DateTime? lastBackup,
   }) {
     return AppSettings(
       fullBrightness: fullBrightness ?? this.fullBrightness,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       themeMode: themeMode ?? this.themeMode,
       textSize: textSize ?? this.textSize,
+      lastBackup: lastBackup ?? this.lastBackup,
     );
   }
 }
@@ -83,6 +89,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const keepScreenAwakeKey = 'settings_keep_screen_awake';
   static const themeModeKey = 'settings_theme_mode';
   static const textSizeKey = 'settings_text_size';
+  static const lastBackupKey = 'settings_last_backup';
 
   @override
   Future<AppSettings> read() async {
@@ -93,6 +100,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       keepScreenAwake: preferences.getBool(keepScreenAwakeKey) ?? true,
       themeMode: _themeModeFrom(preferences.getString(themeModeKey)),
       textSize: _textSizeFrom(preferences.getString(textSizeKey)),
+      lastBackup: DateTime.tryParse(preferences.getString(lastBackupKey) ?? ''),
     );
   }
 
@@ -104,6 +112,14 @@ class SharedPreferencesSettingsStore implements SettingsStore {
     await preferences.setBool(keepScreenAwakeKey, settings.keepScreenAwake);
     await preferences.setString(themeModeKey, settings.themeMode.name);
     await preferences.setString(textSizeKey, settings.textSize.name);
+
+    final lastBackup = settings.lastBackup;
+
+    if (lastBackup == null) {
+      await preferences.remove(lastBackupKey);
+    } else {
+      await preferences.setString(lastBackupKey, lastBackup.toIso8601String());
+    }
   }
 
   static TextSize _textSizeFrom(String? name) {

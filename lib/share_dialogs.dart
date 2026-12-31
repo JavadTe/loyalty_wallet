@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'card_share.dart';
 
-/// Asks for a new passphrase (typed twice) to protect a card file.
-/// Returns null if the user cancels.
-Future<String?> askNewPassphrase(BuildContext context) {
+/// Asks for a new passphrase (typed twice) to protect a card file. [note]
+/// replaces the line under the title. Returns null if the user cancels.
+Future<String?> askNewPassphrase(BuildContext context, {String? note}) {
   return showDialog<String>(
     context: context,
-    builder: (_) => const _PassphraseDialog(confirm: true),
+    builder: (_) => _PassphraseDialog(confirm: true, note: note),
   );
 }
 
@@ -22,8 +22,9 @@ Future<String?> askExistingPassphrase(BuildContext context) {
 
 class _PassphraseDialog extends StatefulWidget {
   final bool confirm;
+  final String? note;
 
-  const _PassphraseDialog({required this.confirm});
+  const _PassphraseDialog({required this.confirm, this.note});
 
   @override
   State<_PassphraseDialog> createState() => _PassphraseDialogState();
@@ -89,11 +90,12 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (widget.confirm)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'Tell them the passphrase separately. '
-                  "It can't be recovered if forgotten.",
+                  widget.note ??
+                      'Tell them the passphrase separately. '
+                          "It can't be recovered if forgotten.",
                 ),
               ),
             TextField(

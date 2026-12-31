@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'app_palette.dart';
 import 'app_settings.dart';
 import 'app_version.dart';
+import 'backup.dart';
 
 class SettingsScreen extends StatefulWidget {
   final SettingsController controller;
@@ -11,10 +12,17 @@ class SettingsScreen extends StatefulWidget {
   /// Finds the app version. Tests pass a fake one.
   final AppVersionReader versionReader;
 
+  /// Save a backup file and restore from one. The Backup section is only
+  /// shown when both are given.
+  final Future<void> Function()? onBackup;
+  final Future<void> Function()? onRestore;
+
   const SettingsScreen({
     super.key,
     required this.controller,
     this.versionReader = readAppVersion,
+    this.onBackup,
+    this.onRestore,
   });
 
   @override
@@ -195,6 +203,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
+                if (widget.onBackup != null && widget.onRestore != null) ...[
+                  _SectionHeading('BACKUP', palette: palette, topGap: 20),
+                  Material(
+                    color: palette.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          key: const Key('backup-button'),
+                          title: const Text('Back up cards'),
+                          subtitle: Text(
+                            '${lastBackupLabel(settings.lastBackup, DateTime.now())}'
+                            '\nSave an encrypted copy of all your cards to a '
+                            'place you choose. You set a passphrase, and a lost '
+                            'passphrase cannot be recovered.',
+                          ),
+                          isThreeLine: true,
+                          trailing: Icon(
+                            Icons.save_alt,
+                            color: palette.faintText,
+                          ),
+                          onTap: widget.onBackup,
+                        ),
+                        const Divider(height: 1, thickness: 0.6),
+                        ListTile(
+                          key: const Key('restore-button'),
+                          title: const Text('Restore from backup'),
+                          subtitle: const Text(
+                            'Choose a backup file. You review the cards before '
+                            'anything is added, and cards you already have are '
+                            'never deleted.',
+                          ),
+                          isThreeLine: true,
+                          trailing: Icon(
+                            Icons.restore,
+                            color: palette.faintText,
+                          ),
+                          onTap: widget.onRestore,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 _SectionHeading('ABOUT', palette: palette, topGap: 20),
                 Material(
                   color: palette.surface,

@@ -11,6 +11,7 @@ import 'api_settings_screen.dart';
 import 'app_palette.dart';
 import 'app_settings.dart';
 import 'brand_helper.dart';
+import 'backup.dart';
 import 'brand_logo.dart';
 import 'card_import_review.dart';
 import 'card_share.dart';
@@ -34,6 +35,7 @@ class LoyaltyWalletApp extends StatefulWidget {
   final ApiCredentialStore? apiCredentialStore;
   final SettingsStore? settingsStore;
   final IncomingFileSource? incomingFiles;
+  final BackupSaver? backupSaver;
 
   const LoyaltyWalletApp({
     super.key,
@@ -41,6 +43,7 @@ class LoyaltyWalletApp extends StatefulWidget {
     this.apiCredentialStore,
     this.settingsStore,
     this.incomingFiles,
+    this.backupSaver,
   });
 
   @override
@@ -95,6 +98,7 @@ class _LoyaltyWalletAppState extends State<LoyaltyWalletApp> {
             apiCredentialStore: widget.apiCredentialStore,
             settingsController: settingsController,
             incomingFiles: widget.incomingFiles,
+            backupSaver: widget.backupSaver,
           ),
         );
       },
@@ -107,6 +111,7 @@ class HomeScreen extends StatefulWidget {
   final ApiCredentialStore? apiCredentialStore;
   final SettingsController settingsController;
   final IncomingFileSource? incomingFiles;
+  final BackupSaver? backupSaver;
 
   const HomeScreen({
     super.key,
@@ -114,6 +119,7 @@ class HomeScreen extends StatefulWidget {
     this.apiCredentialStore,
     required this.settingsController,
     this.incomingFiles,
+    this.backupSaver,
   });
 
   @override
@@ -233,6 +239,51 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) showMessage(error.message);
     } catch (_) {
       if (mounted) showMessage('Could not share the cards.');
+    } finally {
+      if (mounted) setState(() => working = false);
+    }
+  }
+
+  /// Saves an encrypted copy of every card to a file the person chooses.
+  Future<void> backupCards() async {
+    if (cards.isEmpty) {
+      showMessage('There are no cards to back up.');
+      return;
+    }
+
+    final passphrase = await askNewPassphrase(
+      context,
+      note:
+          'You will need this passphrase to restore the backup. '
+          "It can't be recovered if forgotten.",
+    );
+
+    if (passphrase == null || !mounted) return;
+
+    setState(() => working = true);
+
+    try {
+      final now = DateTime.now();
+      final saved = await createBackup(
+        cards: List<LoyaltyCard>.of(cards),
+        passphrase: passphrase,
+        now: now,
+        saver: widget.backupSaver ?? saveBackupFile,
+      );
+
+      if (!mounted) return;
+
+      if (saved) {
+        await settingsController.update(
+          settingsController.settings.copyWith(lastBackup: now),
+        );
+
+        if (mounted) showMessage('Backup saved.');
+      }
+    } on CardShareException catch (error) {
+      if (mounted) showMessage(error.message);
+    } catch (_) {
+      if (mounted) showMessage('Could not save the backup.');
     } finally {
       if (mounted) setState(() => working = false);
     }
@@ -452,7 +503,11 @@ class _HomeScreenState extends State<HomeScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => SettingsScreen(controller: settingsController),
+        builder: (_) => SettingsScreen(
+          controller: settingsController,
+          onBackup: backupCards,
+          onRestore: importCards,
+        ),
       ),
     );
   }

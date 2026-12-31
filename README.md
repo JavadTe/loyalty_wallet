@@ -108,6 +108,17 @@ may hold at most 500 cards, and nothing in a file is ever run or opened. The
 passphrase proves the file was not changed after it was made; it does not prove
 who made it, so only import files from people you trust.
 
+## Backing up your cards
+
+Open **Settings > Back up cards**, choose a passphrase and pick where to save
+the file (Drive, your Downloads folder, a USB drive, and so on). It is the same
+encrypted `.lwallet` file used for sharing, named with the date, for example
+`loyalty-wallet-backup-2026-12-31.lwallet`. Settings shows when you last backed
+up. **Restore from backup** opens the same Review cards screen as a received
+file, so nothing is added until you choose, and cards you already have are never
+deleted. A lost passphrase cannot be recovered, so keep it somewhere safe and
+away from the backup file. Nothing is uploaded by the app.
+
 A card number can be used by only one card, whichever store it is for. This
 stops the same number being pasted into a second card by mistake. Adding or
 editing a card with a number that is already in the wallet is refused, and the
@@ -161,6 +172,7 @@ keystore.
 | `lib/wallet_snapshot.dart` | All cards plus a version counter and time (for sync later) |
 | `lib/card_storage.dart` | Secure storage behind a small interface (easy to fake in tests) |
 | `lib/card_share.dart` | Encrypted card files: encode, decode, import rules |
+| `lib/backup.dart` | Saving an encrypted backup file and the last-backup wording |
 | `lib/incoming_file.dart` | Receives a card file opened from another app (Android) |
 | `lib/share_dialogs.dart` | Passphrase and import-preview dialogs |
 | `lib/add_card_screen.dart` | Add and edit a card, barcode format and colour picker |
