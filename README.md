@@ -92,7 +92,18 @@ off again.
 3. Send the `.lwallet` file with any app you like.
 4. Tell the other person the passphrase through a **different** channel.
 5. They open Loyalty Wallet, choose **Import cards**, pick the file and type
-   the passphrase. Cards they already have are skipped.
+   the passphrase.
+6. The app opens a **Review cards** screen before anything is added. New cards
+   are ticked, so you can untick any you do not want. If you already have a
+   card for the same store with a different number, you choose for each one:
+   **Update** (replaces the number, keeps your notes and colour), **Keep both**
+   or **Skip**. Cards whose number you already have are skipped.
+
+Received files are treated as untrusted. They are read as plain data only:
+text is cleaned of hidden and control characters, lengths are limited, a file
+may hold at most 500 cards, and nothing in a file is ever run or opened. The
+passphrase proves the file was not changed after it was made; it does not prove
+who made it, so only import files from people you trust.
 
 A card number can be used by only one card, whichever store it is for. This
 stops the same number being pasted into a second card by mistake. Adding or
