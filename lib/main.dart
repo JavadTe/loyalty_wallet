@@ -17,6 +17,7 @@ import 'card_share.dart';
 import 'card_storage.dart';
 import 'card_detail_screen.dart';
 import 'import_review_screen.dart';
+import 'incoming_file.dart';
 import 'loyalty_card.dart';
 import 'loyalty_barcode_format.dart';
 import 'settings_screen.dart';
@@ -32,12 +33,14 @@ class LoyaltyWalletApp extends StatefulWidget {
   final CardStore? cardStore;
   final ApiCredentialStore? apiCredentialStore;
   final SettingsStore? settingsStore;
+  final IncomingFileSource? incomingFiles;
 
   const LoyaltyWalletApp({
     super.key,
     this.cardStore,
     this.apiCredentialStore,
     this.settingsStore,
+    this.incomingFiles,
   });
 
   @override
@@ -91,6 +94,7 @@ class _LoyaltyWalletAppState extends State<LoyaltyWalletApp> {
             cardStore: widget.cardStore,
             apiCredentialStore: widget.apiCredentialStore,
             settingsController: settingsController,
+            incomingFiles: widget.incomingFiles,
           ),
         );
       },
@@ -102,12 +106,14 @@ class HomeScreen extends StatefulWidget {
   final CardStore? cardStore;
   final ApiCredentialStore? apiCredentialStore;
   final SettingsController settingsController;
+  final IncomingFileSource? incomingFiles;
 
   const HomeScreen({
     super.key,
     this.cardStore,
     this.apiCredentialStore,
     required this.settingsController,
+    this.incomingFiles,
   });
 
   @override
@@ -118,12 +124,21 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<LoyaltyCard> cards = [];
   late final CardStore cardStore;
   late final ApiCredentialStore apiCredentialStore;
+  late final IncomingFileSource incomingFiles;
   SettingsController get settingsController => widget.settingsController;
   String? logoKey;
   String searchQuery = '';
   final TextEditingController searchController = TextEditingController();
   String? storageMessage;
   bool working = false;
+
+  // Completes once the saved cards have been read, so a file that arrives while
+  // the app is starting waits for them.
+  Future<void> initialLoad = Future<void>.value();
+
+  // True while a received file is being reviewed, so a second file waits.
+  bool importInProgress = false;
+  bool incomingWaiting = false;
 
   // True while the saved cards are being read, so the screen can show a
   // spinner instead of looking empty.
@@ -169,12 +184,16 @@ class _HomeScreenState extends State<HomeScreen> {
     cardStore = widget.cardStore ?? SecureCardStore();
     apiCredentialStore =
         widget.apiCredentialStore ?? SecureApiCredentialStore();
+    incomingFiles = widget.incomingFiles ?? defaultIncomingFileSource();
+    incomingFiles.listen(checkIncomingFile);
     loadLogoKey();
-    loadCards();
+    initialLoad = loadCards();
+    initialLoad.then((_) => checkIncomingFile());
   }
 
   @override
   void dispose() {
+    incomingFiles.dispose();
     searchController.dispose();
     super.dispose();
   }
@@ -246,6 +265,71 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (!mounted) return;
+
+    await importBytes(bytes);
+  }
+
+  /// Picks up a card file that another app sent here, such as one opened from
+  /// the share sheet, and starts the same checked import as "Import cards".
+  Future<void> checkIncomingFile() async {
+    if (importInProgress) {
+      incomingWaiting = true;
+      return;
+    }
+
+    await initialLoad;
+
+    if (!mounted) return;
+
+    final incoming = await incomingFiles.take();
+
+    if (incoming == null || !mounted) return;
+
+    final error = incoming.error;
+
+    if (error != null) {
+      showMessage(error);
+      return;
+    }
+
+    await importBytes(incoming.bytes ?? const []);
+  }
+
+  /// Imports the cards in [bytes], from the file picker or from another app.
+  /// Only one import runs at a time; a file that arrives meanwhile waits.
+  Future<void> importBytes(List<int> bytes) async {
+    if (importInProgress) return;
+
+    importInProgress = true;
+
+    try {
+      await reviewAndImport(bytes);
+    } finally {
+      importInProgress = false;
+
+      if (incomingWaiting) {
+        incomingWaiting = false;
+        checkIncomingFile();
+      }
+    }
+  }
+
+  Future<void> reviewAndImport(List<int> bytes) async {
+    if (!storageReadable) {
+      showMessage('Cards cannot be changed until your saved cards load.');
+      return;
+    }
+
+    if (bytes.length > CardShareCodec.maxFileBytes) {
+      showMessage('This file is too large to be a card file.');
+      return;
+    }
+
+    // Refuse anything that is not a card file before asking for a passphrase.
+    if (!CardShareCodec.looksLikeCardFile(bytes)) {
+      showMessage('This is not a Loyalty Wallet card file.');
+      return;
+    }
 
     final passphrase = await askExistingPassphrase(context);
 

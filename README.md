@@ -91,8 +91,11 @@ off again.
 2. Choose a passphrase of at least 8 characters. Longer is better.
 3. Send the `.lwallet` file with any app you like.
 4. Tell the other person the passphrase through a **different** channel.
-5. They open Loyalty Wallet, choose **Import cards**, pick the file and type
-   the passphrase.
+5. On Android they can tap the file in their messages, email or file manager
+   and choose Loyalty Wallet, or open Loyalty Wallet, choose **Import cards**
+   and pick the file. On iPhone and iPad they use **Import cards** for now.
+   They then type the passphrase. A file that is not a Loyalty Wallet card
+   file is refused before the passphrase is asked for.
 6. The app opens a **Review cards** screen before anything is added. New cards
    are ticked, so you can untick any you do not want. If you already have a
    card for the same store with a different number, you choose for each one:
@@ -158,6 +161,7 @@ keystore.
 | `lib/wallet_snapshot.dart` | All cards plus a version counter and time (for sync later) |
 | `lib/card_storage.dart` | Secure storage behind a small interface (easy to fake in tests) |
 | `lib/card_share.dart` | Encrypted card files: encode, decode, import rules |
+| `lib/incoming_file.dart` | Receives a card file opened from another app (Android) |
 | `lib/share_dialogs.dart` | Passphrase and import-preview dialogs |
 | `lib/add_card_screen.dart` | Add and edit a card, barcode format and colour picker |
 | `lib/card_detail_screen.dart` | Card view with the barcode, notes, share and delete |
@@ -193,8 +197,8 @@ security boundaries and how to report a vulnerability.
 
 New contributors are very welcome. Good places to start:
 
-- Open a received `.lwallet` file directly from the share sheet or file manager
-  (Android intent filter, iOS document type).
+- Open a received `.lwallet` file directly on iPhone and iPad (an iOS document
+  type; Android already does this).
 - Biometric or PIN lock for the app.
 - Import Apple Wallet `.pkpass` cards.
 - Accessibility review: screen readers, large text, contrast.
