@@ -25,10 +25,16 @@ const cardColorChoices = <int>[
   0xFF212121,
 ];
 
+/// Returns a message when the card number cannot be used, or null when it is
+/// fine. The add and edit screen shows the message on the form, so the person
+/// can change the number without starting again.
+typedef CardNumberCheck = String? Function(String cardNumber);
+
 class AddCardScreen extends StatefulWidget {
   final LoyaltyCard? existingCard;
+  final CardNumberCheck? cardNumberCheck;
 
-  const AddCardScreen({super.key, this.existingCard});
+  const AddCardScreen({super.key, this.existingCard, this.cardNumberCheck});
 
   @override
   State<AddCardScreen> createState() => _AddCardScreenState();
@@ -44,6 +50,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
   String? storeError;
   String? websiteError;
   String? numberError;
+  final numberFieldKey = GlobalKey();
   int? selectedCustomColor;
   LoyaltyBarcodeFormat selectedBarcodeFormat = LoyaltyBarcodeFormat.code128;
 
@@ -158,6 +165,28 @@ class _AddCardScreenState extends State<AddCardScreen> {
       return;
     }
 
+    final numberProblem = widget.cardNumberCheck?.call(memberNumber);
+
+    if (numberProblem != null) {
+      setState(() {
+        storeError = null;
+        numberError = numberProblem;
+      });
+      // The Save button is at the bottom, so bring the message into view.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final fieldContext = numberFieldKey.currentContext;
+
+        if (fieldContext != null && fieldContext.mounted) {
+          Scrollable.ensureVisible(
+            fieldContext,
+            duration: const Duration(milliseconds: 200),
+            alignment: 0.1,
+          );
+        }
+      });
+      return;
+    }
+
     final websiteText = websiteController.text.trim();
     final websiteDomain = BrandHelper.cleanDomain(websiteText);
 
@@ -264,6 +293,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
             const SizedBox(height: 16),
 
             TextField(
+              key: numberFieldKey,
               controller: memberController,
               keyboardType: TextInputType.text,
               autocorrect: false,

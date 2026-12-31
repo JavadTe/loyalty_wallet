@@ -24,6 +24,11 @@ class CardDetailScreen extends StatefulWidget {
   final CardDeleteCallback onDelete;
   final CardShareCallback? onShare;
 
+  // Checks a card number typed on the edit screen. [editing] is the card being
+  // edited, so it does not clash with itself. Returns a message or null.
+  final String? Function(String cardNumber, LoyaltyCard editing)?
+  cardNumberCheck;
+
   // Whether to turn the screen up to full brightness while the card is open.
   final bool fullBrightness;
 
@@ -42,6 +47,7 @@ class CardDetailScreen extends StatefulWidget {
     required this.onCardChanged,
     required this.onDelete,
     this.onShare,
+    this.cardNumberCheck,
     this.fullBrightness = true,
     this.keepAwake = true,
     this.screenKeeper,
@@ -136,7 +142,12 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => AddCardScreen(existingCard: currentCard),
+        builder: (_) => AddCardScreen(
+          existingCard: currentCard,
+          cardNumberCheck: widget.cardNumberCheck == null
+              ? null
+              : (number) => widget.cardNumberCheck!(number, currentCard),
+        ),
       ),
     );
 
