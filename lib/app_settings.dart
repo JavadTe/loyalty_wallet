@@ -1,6 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// How big the text is, on top of the phone's own text size setting.
+enum TextSize {
+  small(0.9, 'Small'),
+  normal(1.0, 'Default'),
+  large(1.15, 'Large'),
+  largest(1.3, 'Largest');
+
+  /// What the text size is multiplied by.
+  final double factor;
+
+  /// The name shown in Settings.
+  final String label;
+
+  const TextSize(this.factor, this.label);
+}
+
+/// The smallest and largest text scale the app will use, whatever the phone
+/// and the person's choice add up to. The top limit stops text from growing so
+/// much that cards and grids break.
+const minTextScale = 0.8;
+const maxTextScale = 1.6;
+
+/// The text scale to use: the phone's own text scale times the person's
+/// choice, kept between [minTextScale] and [maxTextScale].
+double effectiveTextScale({
+  required double systemScale,
+  required TextSize size,
+}) {
+  return (systemScale * size.factor)
+      .clamp(minTextScale, maxTextScale)
+      .toDouble();
+}
+
 /// The choices a person can make on the Settings screen.
 class AppSettings {
   /// Turn the screen up to full brightness while a card is open.
@@ -12,21 +45,27 @@ class AppSettings {
   /// Follow the phone, or always use light or dark mode.
   final ThemeMode themeMode;
 
+  /// How big the text is. Changes apply straight away.
+  final TextSize textSize;
+
   const AppSettings({
     this.fullBrightness = true,
     this.keepScreenAwake = true,
     this.themeMode = ThemeMode.system,
+    this.textSize = TextSize.normal,
   });
 
   AppSettings copyWith({
     bool? fullBrightness,
     bool? keepScreenAwake,
     ThemeMode? themeMode,
+    TextSize? textSize,
   }) {
     return AppSettings(
       fullBrightness: fullBrightness ?? this.fullBrightness,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       themeMode: themeMode ?? this.themeMode,
+      textSize: textSize ?? this.textSize,
     );
   }
 }
@@ -43,6 +82,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const fullBrightnessKey = 'settings_full_brightness';
   static const keepScreenAwakeKey = 'settings_keep_screen_awake';
   static const themeModeKey = 'settings_theme_mode';
+  static const textSizeKey = 'settings_text_size';
 
   @override
   Future<AppSettings> read() async {
@@ -52,6 +92,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       fullBrightness: preferences.getBool(fullBrightnessKey) ?? true,
       keepScreenAwake: preferences.getBool(keepScreenAwakeKey) ?? true,
       themeMode: _themeModeFrom(preferences.getString(themeModeKey)),
+      textSize: _textSizeFrom(preferences.getString(textSizeKey)),
     );
   }
 
@@ -62,6 +103,15 @@ class SharedPreferencesSettingsStore implements SettingsStore {
     await preferences.setBool(fullBrightnessKey, settings.fullBrightness);
     await preferences.setBool(keepScreenAwakeKey, settings.keepScreenAwake);
     await preferences.setString(themeModeKey, settings.themeMode.name);
+    await preferences.setString(textSizeKey, settings.textSize.name);
+  }
+
+  static TextSize _textSizeFrom(String? name) {
+    for (final size in TextSize.values) {
+      if (size.name == name) return size;
+    }
+
+    return TextSize.normal;
   }
 
   static ThemeMode _themeModeFrom(String? name) {

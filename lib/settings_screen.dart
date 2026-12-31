@@ -141,6 +141,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             },
                           ),
                         ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Text size',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              settings.textSize.label,
+                              key: const Key('text-size-label'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: palette.mutedText,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Changes the text everywhere in the app straight '
+                          'away. It is added to your phone\'s own text size '
+                          'and never grows past a safe limit, so cards and '
+                          'lists stay tidy.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: palette.mutedText,
+                          ),
+                        ),
+                        Slider(
+                          key: const Key('text-size-slider'),
+                          min: 0,
+                          max: (TextSize.values.length - 1).toDouble(),
+                          divisions: TextSize.values.length - 1,
+                          value: settings.textSize.index.toDouble(),
+                          label: settings.textSize.label,
+                          semanticFormatterCallback: (value) =>
+                              'Text size ${TextSize.values[value.round()].label}',
+                          onChanged: (value) {
+                            widget.controller.update(
+                              settings.copyWith(
+                                textSize: TextSize.values[value.round()],
+                              ),
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ),

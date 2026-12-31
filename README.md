@@ -38,14 +38,24 @@ connection**.
 ## Features
 
 - Add, edit and delete loyalty cards, with notes.
+- Each card has a **card number**, which is drawn as the barcode, and an
+  optional **member number** for stores that print both. The member number is
+  shown under the barcode with its own Copy button and is saved and shared with
+  the card.
+- Every card has a random ID that stays the same when you edit, save, share or
+  restore it. Cards saved by an earlier version get one the first time the
+  updated app starts. This groundwork is for syncing cards with a home server
+  later.
 - Scan a barcode with the camera, or type the number in by hand (letters and
   digits are allowed).
 - Show the card as a barcode: Code 128, EAN-13, UPC, QR, PDF417, Aztec and
   more.
 - Pick a colour for each card, or let the app choose one for well-known stores.
 - Settings: full brightness and a screen that stays awake while a card is open,
-  so the barcode can be scanned at the till, a System, Light or Dark theme, and
-  an About section with the app version and open source licences.
+  so the barcode can be scanned at the till, a System, Light or Dark theme, a
+  text size that changes straight away (it is added to your phone's own text
+  size and never grows past a safe limit, so cards and lists stay tidy), and an
+  About section with the app version and open source licences.
 - Share one card or the whole wallet as a passphrase-encrypted `.lwallet` file
   through the system share sheet, and import such files.
 - Optional store logos: save your own logo.dev publishable key in the app and
@@ -127,6 +137,8 @@ keystore.
 | --- | --- |
 | `lib/main.dart` | App start-up, home screen, loading and saving, share and import |
 | `lib/loyalty_card.dart` | The card data model and its JSON form |
+| `lib/card_id.dart` | Makes the random card IDs |
+| `lib/wallet_snapshot.dart` | All cards plus a version counter and time (for sync later) |
 | `lib/card_storage.dart` | Secure storage behind a small interface (easy to fake in tests) |
 | `lib/card_share.dart` | Encrypted card files: encode, decode, import rules |
 | `lib/share_dialogs.dart` | Passphrase and import-preview dialogs |
@@ -136,7 +148,7 @@ keystore.
 | `lib/brand_helper.dart`, `lib/store_brand.dart` | Known store names and their colours |
 | `lib/brand_logo.dart` | Text and monogram tile shown on each card |
 | `lib/api_*.dart` | Optional logo.dev key storage and settings screen |
-| `lib/app_settings.dart`, `lib/settings_screen.dart` | Settings: brightness, keep awake, theme |
+| `lib/app_settings.dart`, `lib/settings_screen.dart` | Settings: brightness, keep awake, theme, text size |
 | `lib/app_palette.dart` | Light and dark colours |
 | `lib/keep_awake.dart` | Keeps the screen on while a card is open |
 | `lib/app_version.dart` | Reads the app version for the About section |

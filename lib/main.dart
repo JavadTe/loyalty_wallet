@@ -71,6 +71,20 @@ class _LoyaltyWalletAppState extends State<LoyaltyWalletApp> {
           theme: buildAppTheme(Brightness.light),
           darkTheme: buildAppTheme(Brightness.dark),
           themeMode: settingsController.settings.themeMode,
+          builder: (context, child) {
+            // The phone's own text size, times the person's choice in
+            // Settings, kept inside a safe range.
+            final media = MediaQuery.of(context);
+            final scale = effectiveTextScale(
+              systemScale: media.textScaler.scale(1.0),
+              size: settingsController.settings.textSize,
+            );
+
+            return MediaQuery(
+              data: media.copyWith(textScaler: TextScaler.linear(scale)),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: HomeScreen(
             cardStore: widget.cardStore,
             apiCredentialStore: widget.apiCredentialStore,
@@ -154,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void showDuplicateMemberNumberMessage() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('This member/card number already exists.')),
+      const SnackBar(content: Text('This card number already exists.')),
     );
   }
 
@@ -363,6 +377,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final unreadableRecords = <String>[];
     var invalidCardCount = 0;
 
+    // True when a saved record has no ID or format version yet, so it needs
+    // writing back in the current format.
+    var needsMigration = false;
+
     for (final cardString in savedCards) {
       try {
         final decoded = jsonDecode(cardString);
@@ -375,10 +393,16 @@ class _HomeScreenState extends State<HomeScreen> {
         final memberNumber = card.memberNumber.trim();
         final matchedStore = BrandHelper.findStoreByName(card.storeName);
 
+        if (!_recordIsCurrent(decoded)) {
+          needsMigration = true;
+        }
+
         loadedCards.add(
           LoyaltyCard(
+            id: card.id,
             storeName: matchedStore?.name ?? card.storeName,
             memberNumber: memberNumber,
+            memberId: card.memberId.trim(),
             barcodeFormat: card.barcodeFormat,
             notes: card.notes,
             logoDomain: card.logoDomain.trim().isNotEmpty
@@ -406,6 +430,22 @@ class _HomeScreenState extends State<HomeScreen> {
           : '$invalidCardCount damaged card record was skipped. '
                 'It is kept in storage and not deleted.';
     });
+
+    // Give cards saved before IDs existed their new ID in storage, so each
+    // card keeps the same ID from now on. If this write fails the cards still
+    // work, and the next start tries again.
+    if (needsMigration) {
+      await saveCardList(loadedCards);
+    }
+  }
+
+  // A record is current when it has an ID and the current format version.
+  bool _recordIsCurrent(Map<String, dynamic> record) {
+    final id = record['id'];
+
+    return id is String &&
+        id.trim().isNotEmpty &&
+        record['formatVersion'] == LoyaltyCard.formatVersion;
   }
 
   Future<bool> saveCardList(Iterable<LoyaltyCard> cardsToSave) async {
@@ -435,7 +475,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return cards.where((card) {
       return card.storeName.toLowerCase().contains(query) ||
-          card.memberNumber.toLowerCase().contains(query);
+          card.memberNumber.toLowerCase().contains(query) ||
+          card.memberId.toLowerCase().contains(query);
     }).toList();
   }
 
@@ -449,8 +490,10 @@ class _HomeScreenState extends State<HomeScreen> {
       final matchedStore = BrandHelper.findStoreByName(result.storeName);
 
       return LoyaltyCard(
+        id: result.id,
         storeName: matchedStore?.name ?? result.storeName,
         memberNumber: memberNumber,
+        memberId: result.memberId.trim(),
         barcodeFormat: result.barcodeFormat,
         notes: result.notes,
         logoDomain: result.logoDomain.trim().isNotEmpty
@@ -462,6 +505,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final rawStoreName = result['storeName'] ?? '';
     final memberNumber = result['memberNumber'] ?? '';
+    final memberId = (result['memberId'] ?? '').toString().trim();
     final notes = result['notes'] ?? existingNotes;
     final rawLogoDomain = result['logoDomain'] ?? existingLogoDomain;
     final barcodeFormat = LoyaltyBarcodeFormat.fromStorage(
@@ -474,8 +518,10 @@ class _HomeScreenState extends State<HomeScreen> {
         : matchedStore?.domain ?? '';
 
     return LoyaltyCard(
+      id: result['id'] as String?,
       storeName: storeName,
       memberNumber: memberNumber,
+      memberId: memberId,
       barcodeFormat: barcodeFormat,
       notes: notes,
       logoDomain: logoDomain,
@@ -492,7 +538,7 @@ class _HomeScreenState extends State<HomeScreen> {
         updatedCard.memberNumber,
         ignoreCard: previousCard,
       )) {
-        return 'This member/card number already exists.';
+        return 'This card number already exists.';
       }
 
       final cardIndex = cards.indexOf(previousCard);
@@ -825,18 +871,23 @@ class LoyaltyCardTile extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: BrandLogo(
-              storeName: card.storeName,
-              logoDomain: card.logoDomain,
-              logoKey: logoKey,
-              width: 150,
-              height: 90,
-              fontSize: 24,
-              backgroundColor: brandColor,
-              showMonogram: true,
+        // The tile is a fixed shape, so its text ignores the text size setting.
+        // This keeps the grid tidy at any size. The card screen and the rest
+        // of the app still follow the setting.
+        child: MediaQuery.withNoTextScaling(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: BrandLogo(
+                storeName: card.storeName,
+                logoDomain: card.logoDomain,
+                logoKey: logoKey,
+                width: 150,
+                height: 90,
+                fontSize: 24,
+                backgroundColor: brandColor,
+                showMonogram: true,
+              ),
             ),
           ),
         ),
