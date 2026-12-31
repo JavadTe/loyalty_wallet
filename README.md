@@ -123,6 +123,21 @@ file, so nothing is added until you choose, and cards you already have are never
 deleted. A lost passphrase cannot be recovered, so keep it somewhere safe and
 away from the backup file. Nothing is uploaded by the app.
 
+If you have cards and have never backed up (or the last backup is over 30 days
+old), the home screen shows a reminder with **Back up now** and **Later**
+(which hides it for a week). Turn it off in **Settings > Backup reminder**.
+
+## App lock
+
+Turn on **Settings > Lock the app** to ask for your fingerprint, face or phone
+PIN, pattern or password when the app opens and when you come back to it after
+30 seconds or more. It uses your phone's own lock, so the app never sees or
+stores a fingerprint, face or PIN. It is off by default, and it is switched on
+only after you pass the check once. If your phone has no screen lock set up,
+the lock cannot be turned on. This stops someone who picks up your unlocked
+phone from opening your cards; it does not change how the card file is
+encrypted.
+
 A card number can be used by only one card, whichever store it is for. This
 stops the same number being pasted into a second card by mistake. Adding or
 editing a card with a number that is already in the wallet is refused, and the
@@ -176,7 +191,8 @@ keystore.
 | `lib/wallet_snapshot.dart` | All cards plus a version counter and time (for sync later) |
 | `lib/card_storage.dart` | Secure storage behind a small interface (easy to fake in tests) |
 | `lib/card_share.dart` | Encrypted card files: encode, decode, import rules |
-| `lib/backup.dart` | Saving an encrypted backup file and the last-backup wording |
+| `lib/backup.dart` | Saving an encrypted backup file, the last-backup wording and the reminder rule |
+| `lib/app_lock.dart` | The app lock screen and the phone-lock check |
 | `lib/incoming_file.dart` | Receives a card file opened from another app (Android) |
 | `lib/share_dialogs.dart` | Passphrase and import-preview dialogs |
 | `lib/add_card_screen.dart` | Add and edit a card, barcode format and colour picker |

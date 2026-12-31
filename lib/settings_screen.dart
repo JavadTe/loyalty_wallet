@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'app_palette.dart';
 import 'app_settings.dart';
 import 'app_version.dart';
+import 'app_lock.dart';
 import 'backup.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -17,8 +18,13 @@ class SettingsScreen extends StatefulWidget {
   final Future<void> Function()? onBackup;
   final Future<void> Function()? onRestore;
 
+  /// Checks the person with the phone's lock. The Security section is only
+  /// shown when this is given.
+  final AppAuthenticator? authenticator;
+
   const SettingsScreen({
     super.key,
+    this.authenticator,
     required this.controller,
     this.versionReader = readAppVersion,
     this.onBackup,
@@ -31,6 +37,44 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late final Future<AppVersion> versionFuture = widget.versionReader();
+
+  Future<void> _setAppLock(bool value) async {
+    final settings = widget.controller.settings;
+    final authenticator = widget.authenticator;
+
+    if (!value || authenticator == null) {
+      await widget.controller.update(settings.copyWith(appLock: false));
+      return;
+    }
+
+    if (!await authenticator.isSupported()) {
+      _say(
+        'Set up a screen lock or fingerprint in your phone settings first, '
+        'then try again.',
+      );
+      return;
+    }
+
+    // Check the person once before turning the lock on, so they know it works
+    // and cannot lock themselves out.
+    final passed = await authenticator.authenticate('Turn on the app lock');
+
+    if (!mounted) return;
+
+    if (passed) {
+      await widget.controller.update(
+        widget.controller.settings.copyWith(appLock: true),
+      );
+    } else {
+      _say('The app lock was not turned on.');
+    }
+  }
+
+  void _say(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<void> _copyVersion(AppVersion version) async {
     await Clipboard.setData(ClipboardData(text: version.label));
@@ -203,6 +247,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
+                if (widget.authenticator != null) ...[
+                  _SectionHeading('SECURITY', palette: palette, topGap: 20),
+                  Material(
+                    color: palette.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: SwitchListTile(
+                      key: const Key('app-lock-switch'),
+                      title: const Text('Lock the app'),
+                      subtitle: const Text(
+                        'Ask for your fingerprint, face or phone PIN when the '
+                        'app opens, and when you come back to it after a '
+                        'little while. The app never sees or stores them.',
+                      ),
+                      value: settings.appLock,
+                      onChanged: _setAppLock,
+                    ),
+                  ),
+                ],
                 if (widget.onBackup != null && widget.onRestore != null) ...[
                   _SectionHeading('BACKUP', palette: palette, topGap: 20),
                   Material(
@@ -242,6 +305,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: palette.faintText,
                           ),
                           onTap: widget.onRestore,
+                        ),
+                        const Divider(height: 1, thickness: 0.6),
+                        SwitchListTile(
+                          key: const Key('backup-reminder-switch'),
+                          title: const Text('Backup reminder'),
+                          subtitle: const Text(
+                            'Remind me on the home screen if I have not '
+                            'backed up for a month.',
+                          ),
+                          value: settings.backupReminder,
+                          onChanged: (value) {
+                            widget.controller.update(
+                              settings.copyWith(backupReminder: value),
+                            );
+                          },
                         ),
                       ],
                     ),

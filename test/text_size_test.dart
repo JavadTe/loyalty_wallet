@@ -27,7 +27,7 @@ Future<MemorySettingsStore> _openApp(
   List<LoyaltyCard> cards = const [],
 }) async {
   final settings = MemorySettingsStore(
-    current: AppSettings(textSize: textSize),
+    current: AppSettings(textSize: textSize, backupReminder: false),
   );
 
   await tester.pumpWidget(
