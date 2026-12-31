@@ -71,6 +71,21 @@ class CardShareCodec {
     return await Isolate.run(() => _encode(cardJson, passphrase, iterations));
   }
 
+  /// True when [bytes] look like a Loyalty Wallet card file. This reads only
+  /// the plain outer wrapper, so it needs no passphrase and never opens the
+  /// encrypted cards. A file that fails this is not worth asking about.
+  static bool looksLikeCardFile(List<int> bytes) {
+    if (bytes.isEmpty || bytes.length > maxFileBytes) return false;
+
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+
+      return decoded is Map<String, dynamic> && decoded['format'] == formatName;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Decrypts a file made by [encode].
   ///
   /// Throws [CardShareException] for a wrong passphrase, a damaged file, or a
@@ -262,7 +277,12 @@ Future<List<Map<String, dynamic>>> _decode(
       throw const CardShareException('This file has too many cards.');
     }
 
-    return cards.cast<Map<String, dynamic>>();
+    // An entry that is not an object is kept as an empty card, which fails
+    // the card check later and is counted as skipped.
+    return [
+      for (final card in cards)
+        card is Map<String, dynamic> ? card : <String, dynamic>{},
+    ];
   } on FormatException {
     throw notACardFile;
   } on TypeError {
