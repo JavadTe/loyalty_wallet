@@ -270,6 +270,76 @@ void main() {
       expect(settings.lastSaved!.favouriteCardIds, ['m']);
     });
 
+    testWidgets('favourites have their own heading above My Cards', (
+      tester,
+    ) async {
+      await open(tester, favourites: ['m']);
+
+      final favourites = tester.getTopLeft(
+        find.byKey(const Key('favourites-heading')),
+      );
+      final myCards = tester.getTopLeft(
+        find.byKey(const Key('my-cards-heading')),
+      );
+      final pinned = tester.getTopLeft(find.byType(LoyaltyCardTile).first);
+      final other = tester.getTopLeft(find.byType(LoyaltyCardTile).at(1));
+
+      expect(find.text('Favourites'), findsOneWidget);
+      expect(find.text('My Cards'), findsOneWidget);
+      expect(favourites.dy, lessThan(pinned.dy));
+      expect(pinned.dy, lessThan(myCards.dy));
+      expect(myCards.dy, lessThan(other.dy));
+      expect(tileNames(tester), ['Mmm Store', 'Aaa Store', 'Zzz Store']);
+    });
+
+    testWidgets('with no favourites there is only My Cards', (tester) async {
+      await open(tester);
+
+      expect(find.byKey(const Key('favourites-heading')), findsNothing);
+      expect(find.text('My Cards'), findsOneWidget);
+    });
+
+    testWidgets('pinning every card leaves out an empty My Cards', (
+      tester,
+    ) async {
+      final three = MemoryCardStore(
+        cards: [
+          for (final card in [cards[0], cards[1]]) jsonEncode(card.toJson()),
+        ],
+      );
+
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        LoyaltyWalletApp(
+          cardStore: three,
+          apiCredentialStore: MemoryApiCredentialStore(),
+          settingsStore: MemorySettingsStore(
+            current: const AppSettings(favouriteCardIds: ['z', 'a']),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('favourites-heading')), findsOneWidget);
+      expect(find.byKey(const Key('my-cards-heading')), findsNothing);
+    });
+
+    testWidgets('a search shows one My Cards list with no Favourites', (
+      tester,
+    ) async {
+      await open(tester, favourites: ['z']);
+
+      await tester.enterText(find.byType(TextField).first, 'store');
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('favourites-heading')), findsNothing);
+      expect(find.text('My Cards'), findsOneWidget);
+    });
+
     testWidgets('a search lists its matches from A to Z only', (tester) async {
       await open(tester, favourites: ['z']);
 

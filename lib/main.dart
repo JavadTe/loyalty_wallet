@@ -504,6 +504,76 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => logoKey = key);
   }
 
+  Widget sectionHeading(String text, {required Key key}) {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      sliver: SliverToBoxAdapter(
+        child: Text(
+          text,
+          key: key,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
+  }
+
+  Widget cardGrid(List<LoyaltyCard> shown) {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      sliver: SliverGrid.builder(
+        itemCount: shown.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 1.6,
+        ),
+        itemBuilder: (context, index) {
+          final card = shown[index];
+
+          return LoyaltyCardTile(
+            card: card,
+            logoKey: logoKey,
+            onTap: () => openCardDetail(card),
+            isFavourite: isFavourite(card),
+            onToggleFavourite: () => toggleFavouriteCard(card),
+          );
+        },
+      ),
+    );
+  }
+
+  /// The home list. Pinned favourites have their own "Favourites" heading,
+  /// then "My Cards" lists the rest A to Z. A search, or having no favourites,
+  /// shows one "My Cards" list.
+  List<Widget> cardSections() {
+    final shown = filteredCards;
+    final favouriteCount = searchQuery.isEmpty
+        ? activeFavourites(
+            cards,
+            settingsController.settings.favouriteCardIds,
+          ).length
+        : 0;
+
+    if (favouriteCount == 0) {
+      return [
+        sectionHeading('My Cards', key: const Key('my-cards-heading')),
+        cardGrid(shown),
+      ];
+    }
+
+    final others = shown.sublist(favouriteCount);
+
+    return [
+      sectionHeading('Favourites', key: const Key('favourites-heading')),
+      cardGrid(shown.sublist(0, favouriteCount)),
+      if (others.isNotEmpty) ...[
+        sectionHeading('My Cards', key: const Key('my-cards-heading')),
+        cardGrid(others),
+      ],
+    ];
+  }
+
   /// A reminder to back up, shown only when one is due (see
   /// [shouldRemindBackup]). "Later" hides it for a week.
   Widget backupReminder() {
@@ -1076,16 +1146,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
 
                     const SizedBox(height: 28),
-
-                    const Text(
-                      'My Cards',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
                   ],
                 ),
               ),
@@ -1098,29 +1158,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               )
             else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                sliver: SliverGrid.builder(
-                  itemCount: filteredCards.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.6,
-                  ),
-                  itemBuilder: (context, index) {
-                    final card = filteredCards[index];
-
-                    return LoyaltyCardTile(
-                      card: card,
-                      logoKey: logoKey,
-                      onTap: () => openCardDetail(card),
-                      isFavourite: isFavourite(card),
-                      onToggleFavourite: () => toggleFavouriteCard(card),
-                    );
-                  },
-                ),
-              ),
+              ...cardSections(),
           ],
         ),
       ),
