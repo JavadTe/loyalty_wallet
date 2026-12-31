@@ -80,3 +80,39 @@ String lastBackupLabel(DateTime? last, DateTime now) {
 
   return 'Last backed up on ${last.day} ${_months[last.month - 1]} ${last.year}';
 }
+
+/// How many days can pass before the home screen suggests a new backup.
+const backupReminderAfterDays = 30;
+
+/// How many days "Remind me later" waits.
+const backupSnoozeDays = 7;
+
+/// Whether to show the backup reminder on the home screen: the reminder is on,
+/// there are cards to lose, and there has never been a backup or the last one
+/// is old. "Remind me later" hides it until [snoozedUntil].
+bool shouldRemindBackup({
+  required bool enabled,
+  required int cardCount,
+  required DateTime? lastBackup,
+  required DateTime? snoozedUntil,
+  required DateTime now,
+}) {
+  if (!enabled || cardCount == 0) return false;
+
+  if (snoozedUntil != null && now.isBefore(snoozedUntil)) return false;
+
+  if (lastBackup == null) return true;
+
+  return now.difference(lastBackup).inDays >= backupReminderAfterDays;
+}
+
+/// The words of the reminder.
+String backupReminderText(DateTime? lastBackup) {
+  if (lastBackup == null) {
+    return 'You have not backed up your cards. A backup keeps them safe if '
+        'you lose or reset your phone.';
+  }
+
+  return 'It has been a while since your last backup. A new one keeps your '
+      'latest cards safe.';
+}

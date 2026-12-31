@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'add_card_screen.dart';
 import 'api_credential_store.dart';
 import 'api_settings_screen.dart';
+import 'app_lock.dart';
 import 'app_palette.dart';
 import 'app_settings.dart';
 import 'brand_helper.dart';
@@ -37,9 +38,11 @@ class LoyaltyWalletApp extends StatefulWidget {
   final SettingsStore? settingsStore;
   final IncomingFileSource? incomingFiles;
   final BackupSaver? backupSaver;
+  final AppAuthenticator? authenticator;
 
   const LoyaltyWalletApp({
     super.key,
+    this.authenticator,
     this.cardStore,
     this.apiCredentialStore,
     this.settingsStore,
@@ -53,6 +56,8 @@ class LoyaltyWalletApp extends StatefulWidget {
 
 class _LoyaltyWalletAppState extends State<LoyaltyWalletApp> {
   late final SettingsController settingsController;
+  late final AppAuthenticator authenticator =
+      widget.authenticator ?? LocalAuthAuthenticator();
 
   @override
   void initState() {
@@ -91,7 +96,12 @@ class _LoyaltyWalletAppState extends State<LoyaltyWalletApp> {
 
             return MediaQuery(
               data: media.copyWith(textScaler: TextScaler.linear(scale)),
-              child: child ?? const SizedBox.shrink(),
+              child: AppLockGate(
+                enabled: settingsController.settings.appLock,
+                ready: settingsController.loaded,
+                authenticator: authenticator,
+                child: child ?? const SizedBox.shrink(),
+              ),
             );
           },
           home: HomeScreen(
@@ -100,6 +110,7 @@ class _LoyaltyWalletAppState extends State<LoyaltyWalletApp> {
             settingsController: settingsController,
             incomingFiles: widget.incomingFiles,
             backupSaver: widget.backupSaver,
+            authenticator: authenticator,
           ),
         );
       },
@@ -113,9 +124,11 @@ class HomeScreen extends StatefulWidget {
   final SettingsController settingsController;
   final IncomingFileSource? incomingFiles;
   final BackupSaver? backupSaver;
+  final AppAuthenticator? authenticator;
 
   const HomeScreen({
     super.key,
+    this.authenticator,
     this.cardStore,
     this.apiCredentialStore,
     required this.settingsController,
@@ -290,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> importCards() async {
+  Future<void> importCards({bool restore = false}) async {
     if (!storageReadable) {
       showMessage('Cards cannot be changed until your saved cards load.');
       return;
@@ -318,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (!mounted) return;
 
-    await importBytes(bytes);
+    await importBytes(bytes, restore: restore);
   }
 
   /// Picks up a card file that another app sent here, such as one opened from
@@ -349,13 +362,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Imports the cards in [bytes], from the file picker or from another app.
   /// Only one import runs at a time; a file that arrives meanwhile waits.
-  Future<void> importBytes(List<int> bytes) async {
+  Future<void> importBytes(List<int> bytes, {bool restore = false}) async {
     if (importInProgress) return;
 
     importInProgress = true;
 
     try {
-      await reviewAndImport(bytes);
+      await reviewAndImport(bytes, restore: restore);
     } finally {
       importInProgress = false;
 
@@ -366,7 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> reviewAndImport(List<int> bytes) async {
+  Future<void> reviewAndImport(List<int> bytes, {bool restore = false}) async {
     if (!storageReadable) {
       showMessage('Cards cannot be changed until your saved cards load.');
       return;
@@ -428,7 +441,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final reviewed = await Navigator.push<ImportReview>(
       context,
-      MaterialPageRoute(builder: (_) => ImportReviewScreen(review: review)),
+      MaterialPageRoute(
+        builder: (_) => ImportReviewScreen(review: review, restore: restore),
+      ),
     );
 
     if (reviewed == null || !mounted) return;
@@ -489,6 +504,66 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => logoKey = key);
   }
 
+  /// A reminder to back up, shown only when one is due (see
+  /// [shouldRemindBackup]). "Later" hides it for a week.
+  Widget backupReminder() {
+    final settings = settingsController.settings;
+
+    if (!storageReadable ||
+        !shouldRemindBackup(
+          enabled: settings.backupReminder,
+          cardCount: cards.length,
+          lastBackup: settings.lastBackup,
+          snoozedUntil: settings.reminderSnoozedUntil,
+          now: DateTime.now(),
+        )) {
+      return const SizedBox.shrink();
+    }
+
+    final palette = AppPalette.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Container(
+        key: const Key('backup-reminder'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: palette.noticeBackground,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              backupReminderText(settings.lastBackup),
+              style: TextStyle(color: palette.noticeText),
+            ),
+            Row(
+              children: [
+                TextButton(
+                  key: const Key('backup-reminder-backup'),
+                  onPressed: backupCards,
+                  child: const Text('Back up now'),
+                ),
+                TextButton(
+                  key: const Key('backup-reminder-later'),
+                  onPressed: () => settingsController.update(
+                    settings.copyWith(
+                      reminderSnoozedUntil: DateTime.now().add(
+                        const Duration(days: backupSnoozeDays),
+                      ),
+                    ),
+                  ),
+                  child: const Text('Later'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> openApiSettings() async {
     await Navigator.push(
       context,
@@ -507,7 +582,8 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => SettingsScreen(
           controller: settingsController,
           onBackup: backupCards,
-          onRestore: importCards,
+          onRestore: () => importCards(restore: true),
+          authenticator: widget.authenticator,
         ),
       ),
     );
@@ -960,6 +1036,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ],
+
+                    ListenableBuilder(
+                      listenable: settingsController,
+                      builder: (context, _) => backupReminder(),
+                    ),
 
                     const SizedBox(height: 24),
 

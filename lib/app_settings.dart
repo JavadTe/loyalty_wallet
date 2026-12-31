@@ -55,6 +55,16 @@ class AppSettings {
   /// this phone: a shared or backed-up file does not carry it.
   final List<String> favouriteCardIds;
 
+  /// Ask for the phone's fingerprint, face or screen lock before showing
+  /// cards. Off until the person turns it on.
+  final bool appLock;
+
+  /// Show a reminder on the home screen when a backup is due.
+  final bool backupReminder;
+
+  /// "Remind me later" hides the reminder until this time.
+  final DateTime? reminderSnoozedUntil;
+
   const AppSettings({
     this.fullBrightness = true,
     this.keepScreenAwake = true,
@@ -62,6 +72,9 @@ class AppSettings {
     this.textSize = TextSize.normal,
     this.lastBackup,
     this.favouriteCardIds = const [],
+    this.appLock = false,
+    this.backupReminder = true,
+    this.reminderSnoozedUntil,
   });
 
   AppSettings copyWith({
@@ -71,6 +84,9 @@ class AppSettings {
     TextSize? textSize,
     DateTime? lastBackup,
     List<String>? favouriteCardIds,
+    bool? appLock,
+    bool? backupReminder,
+    DateTime? reminderSnoozedUntil,
   }) {
     return AppSettings(
       fullBrightness: fullBrightness ?? this.fullBrightness,
@@ -79,6 +95,9 @@ class AppSettings {
       textSize: textSize ?? this.textSize,
       lastBackup: lastBackup ?? this.lastBackup,
       favouriteCardIds: favouriteCardIds ?? this.favouriteCardIds,
+      appLock: appLock ?? this.appLock,
+      backupReminder: backupReminder ?? this.backupReminder,
+      reminderSnoozedUntil: reminderSnoozedUntil ?? this.reminderSnoozedUntil,
     );
   }
 }
@@ -98,6 +117,9 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const textSizeKey = 'settings_text_size';
   static const lastBackupKey = 'settings_last_backup';
   static const favouriteCardsKey = 'settings_favourite_cards';
+  static const appLockKey = 'settings_app_lock';
+  static const backupReminderKey = 'settings_backup_reminder';
+  static const reminderSnoozedKey = 'settings_reminder_snoozed_until';
 
   @override
   Future<AppSettings> read() async {
@@ -111,6 +133,11 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       lastBackup: DateTime.tryParse(preferences.getString(lastBackupKey) ?? ''),
       favouriteCardIds:
           preferences.getStringList(favouriteCardsKey) ?? const [],
+      appLock: preferences.getBool(appLockKey) ?? false,
+      backupReminder: preferences.getBool(backupReminderKey) ?? true,
+      reminderSnoozedUntil: DateTime.tryParse(
+        preferences.getString(reminderSnoozedKey) ?? '',
+      ),
     );
   }
 
@@ -127,6 +154,19 @@ class SharedPreferencesSettingsStore implements SettingsStore {
       favouriteCardsKey,
       settings.favouriteCardIds,
     );
+    await preferences.setBool(appLockKey, settings.appLock);
+    await preferences.setBool(backupReminderKey, settings.backupReminder);
+
+    final snoozedUntil = settings.reminderSnoozedUntil;
+
+    if (snoozedUntil == null) {
+      await preferences.remove(reminderSnoozedKey);
+    } else {
+      await preferences.setString(
+        reminderSnoozedKey,
+        snoozedUntil.toIso8601String(),
+      );
+    }
 
     final lastBackup = settings.lastBackup;
 
@@ -162,10 +202,15 @@ class SettingsController extends ChangeNotifier {
   final SettingsStore _store;
   AppSettings _settings = const AppSettings();
   bool _disposed = false;
+  bool _loaded = false;
 
   SettingsController(this._store);
 
   AppSettings get settings => _settings;
+
+  /// False until the saved settings have been read (or could not be read), so
+  /// the app does not show cards for a moment before an app lock is known.
+  bool get loaded => _loaded;
 
   Future<void> load() async {
     try {
@@ -173,6 +218,8 @@ class SettingsController extends ChangeNotifier {
     } catch (_) {
       // Keep the defaults.
     }
+
+    _loaded = true;
 
     if (!_disposed) notifyListeners();
   }

@@ -9,7 +9,15 @@ import 'card_import_review.dart';
 class ImportReviewScreen extends StatefulWidget {
   final ImportReview review;
 
-  const ImportReviewScreen({super.key, required this.review});
+  /// True when the cards come from the person's own backup, which changes the
+  /// words on the screen but nothing about what it checks.
+  final bool restore;
+
+  const ImportReviewScreen({
+    super.key,
+    required this.review,
+    this.restore = false,
+  });
 
   @override
   State<ImportReviewScreen> createState() => _ImportReviewScreenState();
@@ -121,13 +129,21 @@ class _ImportReviewScreenState extends State<ImportReviewScreen> {
     final total = review.addCount + review.updateCount;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Review cards')),
+      appBar: AppBar(
+        title: Text(widget.restore ? 'Restore from backup' : 'Review cards'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           note(
-            'Check these cards before they are added. Only names and numbers '
-            'are imported. Nothing in the file is run or opened.',
+            widget.restore
+                ? 'These are the cards in your backup. Nothing is added until '
+                      'you choose, and cards you already have are never '
+                      'deleted. Only names and numbers are restored. Nothing '
+                      'in the file is run or opened.'
+                : 'Check these cards before they are added. Only names and '
+                      'numbers are imported. Nothing in the file is run or '
+                      'opened.',
           ),
           if (review.invalidCount > 0)
             note(
@@ -184,10 +200,14 @@ class _ImportReviewScreenState extends State<ImportReviewScreen> {
                       : () => Navigator.of(context).pop(review),
                   child: Text(
                     total == 0
-                        ? 'Nothing to import'
+                        ? (widget.restore
+                              ? 'Nothing to restore'
+                              : 'Nothing to import')
                         : total == 1
-                        ? 'Import 1 card'
-                        : 'Import $total cards',
+                        ? (widget.restore ? 'Restore 1 card' : 'Import 1 card')
+                        : (widget.restore
+                              ? 'Restore $total cards'
+                              : 'Import $total cards'),
                   ),
                 ),
               ),
