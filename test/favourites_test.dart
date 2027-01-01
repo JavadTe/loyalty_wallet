@@ -292,6 +292,20 @@ void main() {
       expect(tileNames(tester), ['Mmm Store', 'Aaa Store', 'Zzz Store']);
     });
 
+    testWidgets('the Favourites heading shows how many are pinned', (
+      tester,
+    ) async {
+      await open(tester, favourites: ['m']);
+
+      expect(find.text('(1/2)'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('favourite-z')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('(2/2)'), findsOneWidget);
+      expect(find.text('(1/2)'), findsNothing);
+    });
+
     testWidgets('with no favourites there is only My Cards', (tester) async {
       await open(tester);
 
