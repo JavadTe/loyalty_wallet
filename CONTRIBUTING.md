@@ -1,7 +1,13 @@
 # Contributing
 
-Thank you for helping improve Loyalty Wallet. The project is in early alpha, so
-small, focused pull requests with tests are easiest to review.
+Thank you for your interest in Loyalty Wallet. Bug reports, ideas and feedback
+are very welcome as [issues](https://github.com/JavadTe/loyalty_wallet/issues)
+or in Discussions.
+
+This is a personal project, so code changes are accepted at the owner's
+discretion. Please open an issue and wait for agreement before you start work on
+a pull request, so your time is not wasted. Small, focused pull requests with
+tests are easiest to review.
 
 ## Development workflow
 
@@ -40,5 +46,7 @@ not automatically licensed for reuse.
 - Explain platform-specific behaviour and test Android/iOS changes where
   practical.
 
-By contributing, you agree that your contribution is licensed under the MIT
-License that covers this repository.
+By contributing, you confirm that you wrote the contribution (or have the right
+to share it), and you agree that it is licensed under the MIT License that
+covers this repository. You also agree that the project owner may license your
+contribution under other terms in future versions of the app.
