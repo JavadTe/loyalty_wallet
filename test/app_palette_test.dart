@@ -42,6 +42,58 @@ void main() {
     );
   });
 
+  group('dark mode contrast', () {
+    double ratio(Color a, Color b) {
+      final x = a.computeLuminance();
+      final y = b.computeLuminance();
+      final hi = x > y ? x : y;
+      final lo = x > y ? y : x;
+
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    final dark = AppPalette.dark;
+
+    test('main and muted text are easy to read on every panel', () {
+      for (final background in [dark.page, dark.surface, dark.searchFill]) {
+        expect(ratio(dark.text, background), greaterThanOrEqualTo(4.5));
+        expect(ratio(dark.strongText, background), greaterThanOrEqualTo(4.5));
+        expect(ratio(dark.mutedText, background), greaterThanOrEqualTo(4.5));
+        expect(ratio(dark.faintText, background), greaterThanOrEqualTo(3));
+      }
+    });
+
+    test('messages are easy to read on their backgrounds', () {
+      expect(
+        ratio(dark.noticeText, dark.noticeBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        ratio(dark.noteAccent, dark.noteBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        ratio(dark.infoText, dark.infoBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        ratio(dark.successAccent, dark.successBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        ratio(dark.errorAccent, dark.errorBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('light text on a light panel still reads well', () {
+      expect(
+        ratio(AppPalette.light.text, AppPalette.light.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+  });
+
   test('the theme uses the page colour for each mode', () {
     expect(
       buildAppTheme(Brightness.light).scaffoldBackgroundColor,

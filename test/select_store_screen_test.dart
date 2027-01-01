@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loyalty_wallet/app_palette.dart';
 import 'package:loyalty_wallet/select_store_screen.dart';
 import 'package:loyalty_wallet/store_brand.dart';
 
@@ -12,6 +13,40 @@ void main() {
   double headingTop(WidgetTester tester, String letter) {
     return tester.getTopLeft(find.byKey(ValueKey('section-$letter'))).dy;
   }
+
+  testWidgets('letter headings can be read in dark mode', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(Brightness.light),
+        darkTheme: buildAppTheme(Brightness.dark),
+        themeMode: ThemeMode.dark,
+        home: const SelectStoreScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final heading = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('section-A')),
+        matching: find.text('A'),
+      ),
+    );
+
+    expect(heading.style?.color, AppPalette.dark.mutedText);
+  });
+
+  testWidgets('letter headings can be read in light mode', (tester) async {
+    await pumpScreen(tester);
+
+    final heading = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('section-A')),
+        matching: find.text('A'),
+      ),
+    );
+
+    expect(heading.style?.color, AppPalette.light.mutedText);
+  });
 
   testWidgets('shows letter headings and the letter strip', (tester) async {
     await pumpScreen(tester);
