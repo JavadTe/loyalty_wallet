@@ -504,14 +504,33 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => logoKey = key);
   }
 
-  Widget sectionHeading(String text, {required Key key}) {
+  /// A heading for a list of cards. [count], such as "(1/2)", is shown after
+  /// it in grey.
+  Widget sectionHeading(String text, {required Key key, String? count}) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       sliver: SliverToBoxAdapter(
-        child: Text(
-          text,
-          key: key,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              text,
+              key: key,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            if (count != null) ...[
+              const SizedBox(width: 8),
+              Text(
+                count,
+                key: const Key('section-count'),
+                style: TextStyle(
+                  fontSize: 16,
+                  color: AppPalette.of(context).mutedText,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -565,7 +584,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final others = shown.sublist(favouriteCount);
 
     return [
-      sectionHeading('Favourites', key: const Key('favourites-heading')),
+      sectionHeading(
+        'Favourites',
+        key: const Key('favourites-heading'),
+        count: '($favouriteCount/$maxFavourites)',
+      ),
       cardGrid(shown.sublist(0, favouriteCount)),
       if (others.isNotEmpty) ...[
         sectionHeading('My Cards', key: const Key('my-cards-heading')),

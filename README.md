@@ -53,7 +53,7 @@ connection**.
 - Pick a colour for each card, or let the app choose one for well-known stores.
 - Cards are listed from A to Z. Tap the star on a card (or choose **Add to
   favourites** in its Manage list) to pin it. You can pin up to two. Pinned
-  cards sit under their own **Favourites** heading, with the rest below under
+  cards sit under their own **Favourites** heading (with a grey count such as 1/2), with the rest below under
   **My Cards**.
   Pins stay on your own phone: sharing or backing up cards does not carry them.
   Searching lists the matches from A to Z.
