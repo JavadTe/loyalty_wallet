@@ -227,19 +227,19 @@ security boundaries and how to report a vulnerability.
 - [Cloud synchronisation (optional, future)](docs/CLOUD_SYNC_PROJECT.md)
 - [Production quality](docs/PRODUCTION_QUALITY_PROJECT.md)
 
-## Help wanted
+## Ideas and feedback
 
-New contributors are very welcome. Good places to start:
+Ideas and bug reports are very welcome. Things still to do include:
 
 - Open a received `.lwallet` file directly on iPhone and iPad (an iOS document
   type; Android already does this).
-- Biometric or PIN lock for the app.
 - Import Apple Wallet `.pkpass` cards.
+- A review of dark mode colours.
 - Accessibility review: screen readers, large text, contrast.
 - Translations and localisation.
 - Screenshots for this README.
 
-Check the open issues, or open one to say what you would like to work on.
+Check the open issues, or open a new one to share an idea or report a problem.
 
 ## Android release signing
 
@@ -256,7 +256,8 @@ and environment-file names are ignored as an additional safeguard.
 
 ## Contributing
 
-Contributions are welcome while the repository is in alpha. Read
+This is a personal project. Issues and ideas are welcome, and code changes are
+accepted at the owner's discretion, so please open an issue first. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a change. Do not add
 brand logos, copied artwork, production card numbers or credentials without
