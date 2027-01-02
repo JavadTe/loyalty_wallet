@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loyalty_wallet/card_detail_screen.dart';
 import 'package:loyalty_wallet/keep_awake.dart';
