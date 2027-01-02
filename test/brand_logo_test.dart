@@ -74,6 +74,37 @@ void main() {
     expect(find.text('F'), findsOneWidget);
   });
 
+  testWidgets(
+    'keeps the initials and does not fail when the logo cannot load',
+    (tester) async {
+      // Tests answer every web request with an error, like a missing logo,
+      // a bad key or no connection.
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: StoreLogoCircle(
+              storeName: 'Flybuys',
+              logoDomain: 'flybuys.com.au',
+              logoKey: 'pk_test_value',
+              size: 60,
+              fontSize: 20,
+              textColor: Colors.black,
+            ),
+          ),
+        ),
+      );
+
+      // Give the failed request time to finish, then redraw.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('F'), findsOneWidget);
+    },
+  );
+
   test('logoUrl never builds an address from a secret key or bad domain', () {
     expect(logoUrl(logoDomain: 'flybuys.com.au', logoKey: null), isNull);
     expect(logoUrl(logoDomain: 'flybuys.com.au', logoKey: '  '), isNull);
