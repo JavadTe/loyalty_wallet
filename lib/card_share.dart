@@ -32,8 +32,15 @@ class CardShareCodec {
   static const payloadFormatVersion = LoyaltyCard.formatVersion;
   static const fileExtension = 'lwallet';
   static const defaultFileName = 'loyalty-cards.$fileExtension';
-  static const minPassphraseLength = 8;
-  static const defaultIterations = 200000;
+
+  /// The shortest passphrase accepted for a new file. Files made earlier with
+  /// shorter ones still open: the length is only checked when a file is made.
+  static const minPassphraseLength = 12;
+
+  /// The key-derivation rounds used for new files (the current OWASP advice
+  /// for PBKDF2-HMAC-SHA256). Each file stores its own count, so files made
+  /// with the earlier 200,000 rounds still open.
+  static const defaultIterations = 600000;
   static const maxFileBytes = 5 * 1024 * 1024;
 
   /// The most cards one file may hold. More than this is not a real wallet.
