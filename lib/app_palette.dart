@@ -21,6 +21,8 @@ class AppPalette {
   final Color infoText;
   final Color successBackground;
   final Color errorBackground;
+  final Color successAccent;
+  final Color errorAccent;
 
   const AppPalette({
     required this.page,
@@ -39,6 +41,8 @@ class AppPalette {
     required this.infoText,
     required this.successBackground,
     required this.errorBackground,
+    required this.successAccent,
+    required this.errorAccent,
   });
 
   static const light = AppPalette(
@@ -58,6 +62,8 @@ class AppPalette {
     infoText: Color(0xFF123A63),
     successBackground: Color(0xFFE8F5E9),
     errorBackground: Color(0xFFFDECEA),
+    successAccent: Color(0xFF2E7D32),
+    errorAccent: Color(0xFFB3261E),
   );
 
   static const dark = AppPalette(
@@ -77,6 +83,8 @@ class AppPalette {
     infoText: Color(0xFFBBD7F5),
     successBackground: Color(0xFF1E3A24),
     errorBackground: Color(0xFF4A1F1C),
+    successAccent: Color(0xFF81C784),
+    errorAccent: Color(0xFFF2B8B5),
   );
 
   static AppPalette forBrightness(Brightness brightness) {

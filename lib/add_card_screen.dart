@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
 import 'brand_helper.dart';
 import 'brand_logo.dart';
 import 'loyalty_card.dart';
@@ -474,6 +475,8 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+
     return Semantics(
       button: true,
       selected: selected,
@@ -485,10 +488,10 @@ class _Swatch extends StatelessWidget {
           height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: color ?? Colors.white,
+            color: color ?? palette.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? Colors.black : Colors.black26,
+              color: selected ? palette.strongText : palette.faintText,
               width: selected ? 3 : 1,
             ),
           ),

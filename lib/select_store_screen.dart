@@ -114,10 +114,10 @@ class _SelectStoreScreenState extends State<SelectStoreScreen> {
                           key: sectionKeys[letter],
                           child: Text(
                             letter,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: Colors.black54,
+                              color: AppPalette.of(context).mutedText,
                             ),
                           ),
                         ),

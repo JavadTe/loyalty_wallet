@@ -254,7 +254,10 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
             if (isLoading)
               const Center(child: CircularProgressIndicator())
             else if (loadError != null) ...[
-              Text(loadError!, style: const TextStyle(color: Colors.red)),
+              Text(
+                loadError!,
+                style: TextStyle(color: AppPalette.of(context).errorAccent),
+              ),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () {
@@ -299,8 +302,8 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                             ? Icons.error_outline
                             : Icons.check_circle_outline,
                         color: resultIsError
-                            ? const Color(0xFFB3261E)
-                            : const Color(0xFF2E7D32),
+                            ? AppPalette.of(context).errorAccent
+                            : AppPalette.of(context).successAccent,
                       ),
                       const SizedBox(width: 10),
                       Expanded(child: Text(resultMessage!)),
@@ -316,7 +319,7 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                         ? Icons.check_circle_outline
                         : Icons.info_outline,
                     color: hasSavedApiKey
-                        ? Colors.green
+                        ? AppPalette.of(context).successAccent
                         : AppPalette.of(context).mutedText,
                   ),
                   const SizedBox(width: 10),
