@@ -117,7 +117,8 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
               decoration: InputDecoration(
                 labelText: 'Passphrase',
                 helperText: widget.confirm
-                    ? 'At least ${CardShareCodec.minPassphraseLength} characters'
+                    ? 'At least ${CardShareCodec.minPassphraseLength} characters. '
+                          'A few words in a row work well.'
                     : null,
                 errorText: passphraseError,
                 border: const OutlineInputBorder(),

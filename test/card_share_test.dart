@@ -138,6 +138,45 @@ void main() {
       }
     });
 
+    test('new files use the stronger settings', () {
+      expect(CardShareCodec.defaultIterations, 600000);
+      expect(CardShareCodec.minPassphraseLength, 12);
+    });
+
+    test('a passphrase of 11 characters is refused, 12 is accepted', () async {
+      expect(
+        () => CardShareCodec.encode(
+          [_card()],
+          'elevenchars',
+          iterations: _testIterations,
+          useIsolate: false,
+        ),
+        throwsA(isA<CardShareException>()),
+      );
+
+      final bytes = await CardShareCodec.encode(
+        [_card()],
+        'twelve chars',
+        iterations: _testIterations,
+        useIsolate: false,
+      );
+
+      expect(await _decode(bytes, 'twelve chars'), hasLength(1));
+    });
+
+    test('a file made with the earlier 200,000 rounds still opens', () async {
+      final bytes = await CardShareCodec.encode(
+        [_card()],
+        _passphrase,
+        iterations: 200000,
+        useIsolate: false,
+      );
+      final envelope = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+
+      expect(envelope['iterations'], 200000);
+      expect(await _decode(bytes), hasLength(1));
+    }, timeout: const Timeout(Duration(minutes: 2)));
+
     test('rejects a passphrase that is too short', () async {
       expect(
         () => CardShareCodec.encode(

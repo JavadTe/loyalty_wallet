@@ -94,7 +94,8 @@ off again.
 
 1. Open a card and choose **Share card**, or use the two-arrows menu at the top
    of the home screen and choose **Share all cards**.
-2. Choose a passphrase of at least 8 characters. Longer is better.
+2. Choose a passphrase of at least 12 characters. A few words in a row
+   work well, and longer is better.
 3. Send the `.lwallet` file with any app you like.
 4. Tell the other person the passphrase through a **different** channel.
 5. On Android they can tap the file in their messages, email or file manager
@@ -147,8 +148,8 @@ message names the store that uses it. Importing a file skips any card whose
 number is already in the wallet. The optional member number is not checked.
 
 The file is encrypted on your phone with AES-256-GCM, using a key derived from
-your passphrase with PBKDF2-HMAC-SHA256 (200,000 iterations). Nothing is
-uploaded by the app. A lost passphrase cannot be recovered.
+your passphrase with PBKDF2-HMAC-SHA256 (600,000 iterations; files made
+earlier with 200,000 still open). Nothing is uploaded by the app. A lost passphrase cannot be recovered.
 
 ## Platform support
 
